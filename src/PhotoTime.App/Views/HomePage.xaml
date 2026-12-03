@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PhotoTime.App.ViewModels"
+             x:Class="PhotoTime.App.Views.HomePage" x:DataType="vm:HomeViewModel"
+             Title="PhotoTime">
+    <ScrollView>
+        <VerticalStackLayout Padding="24,32" Spacing="24">
+            <Label Text="PHOTOTIME" FontSize="14" TextColor="{AppThemeBinding Light=#2563EB, Dark=#93C5FD}" FontAttributes="Bold" />
+            <Label Text="{Binding Title}" FontSize="30" FontAttributes="Bold" />
+            <Label Text="{Binding Description}" FontSize="16" />
+            <Border Padding="20" StrokeThickness="0" BackgroundColor="{AppThemeBinding Light=#EFF6FF, Dark=#182B46}">
+                <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="{Binding Status}" FontAttributes="Bold" />
+                    <Label Text="{Binding Availability}" />
+                </VerticalStackLayout>
+            </Border>
+            <Label Text="接下来的使用流程" FontSize="20" FontAttributes="Bold" />
+            <Label Text="01  选择文件夹与图片" />
+            <Label Text="02  确认识别日期与修改范围" />
+            <Label Text="03  备份、处理并核验结果" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
