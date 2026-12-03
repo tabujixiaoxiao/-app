@@ -22,7 +22,7 @@ public sealed class AndroidPhotoInspector : IPhotoInspector
 
     public Task<PhotoMetadata> InspectAsync(string id, CancellationToken cancellationToken) => ReadAsync(id, true, cancellationToken);
     public Task<PhotoMetadata> InspectFileTimeAsync(string id, CancellationToken cancellationToken) => ReadAsync(id, false, cancellationToken);
-    private Task<PhotoMetadata> ReadAsync(string id, bool includeDetails, CancellationToken cancellationToken) => Task.Run(() =>
+    private Task<PhotoMetadata> ReadAsync(string id, bool includeDetails, CancellationToken cancellationToken) => PhotoTime.Application.Threading.PhotoWorkQueue.Run(() =>
     {
         using var uri = Uri.Parse(id)!;
         using var signal = new global::Android.OS.CancellationSignal();
@@ -41,15 +41,17 @@ public sealed class AndroidPhotoInspector : IPhotoInspector
         {
             cancellationToken.ThrowIfCancellationRequested();
             // Read-only: never open in rw merely to probe capabilities.
-            using var stream = Resolver.OpenInputStream(uri) ?? throw new IOException("无法打开图片。");
-            if (stream.ReadByte() != 0xff || stream.ReadByte() != 0xd8)
+            using var descriptor = Resolver.OpenFileDescriptor(uri, "r") ?? throw new IOException("无法打开图片。");
+            try {
+            using var fd = descriptor.FileDescriptor;
+            var signature = new byte[2];
+            if (global::Android.Systems.Os.Pread(fd, signature, 0, 2, 0) != 2 || signature[0] != 0xff || signature[1] != 0xd8)
                 throw new InvalidDataException("文件扩展名为 JPEG，但文件头不是 JPEG。");
-            // Reopen because provider streams need not support seek.
-            using var exifStream = Resolver.OpenInputStream(uri) ?? throw new IOException("无法读取 EXIF。");
-            using var exif = new ExifInterface(exifStream);
+            using var exif = new ExifInterface(fd);
             original = Attribute(exif, ExifInterface.TagDatetimeOriginal!);
             offset = Attribute(exif, ExifInterface.TagOffsetTimeOriginal!);
             subsecond = Attribute(exif, ExifInterface.TagSubsecTimeOriginal!);
+            } finally { descriptor.Close(); }
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested)
         {

@@ -11,7 +11,7 @@ public sealed class SettingsViewModel(IOperationRepository repository) : ViewMod
     private string _status = "";
     private bool _busy;
     public string Title => "PhotoTime";
-    public string Version => "版本 0.1.2 · 开发测试";
+    public string Version => "版本 0.1.3 · 开发测试";
     public string Scope => "Android 10+ · 本地 JPG / JPEG";
     public string Privacy => "图片与备份保存在设备本地。卸载应用会删除私有备份，请保留原始图片。";
     public string Availability => "修改前自动备份；EXIF、文件修改时间及相册索引分别验证。可从历史撤销。";

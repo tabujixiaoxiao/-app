@@ -38,6 +38,35 @@ public class PersistenceAndBackupTests : IDisposable
     }
 
     [Fact]
+    public async Task PooledWalHistorySurvivesPoolClosureAndPreservesEveryEvent()
+    {
+        var path = Path.Combine(_root, "pooled.db");
+        var repository = new SqliteOperationRepository(path, usePooling: true);
+        var record = new OperationRecord(Key(), "source", "20260612.jpg", DateTimeOffset.UtcNow,
+            OperationState.BackingUp, null, null, "start");
+        try
+        {
+            await repository.SaveAsync(record);
+            await repository.SaveAsync(record with { State = OperationState.BackedUp });
+            using var db = new SqliteConnection($"Data Source={path};Pooling=True");
+            await db.OpenAsync();
+            using var command = db.CreateCommand();
+            command.CommandText = "PRAGMA journal_mode;";
+            Assert.Equal("wal", await command.ExecuteScalarAsync());
+            command.CommandText = "PRAGMA synchronous;";
+            Assert.Equal(2L, await command.ExecuteScalarAsync());
+            command.CommandText = "SELECT COUNT(*) FROM OperationEvents;";
+            Assert.Equal(2L, await command.ExecuteScalarAsync());
+        }
+        finally
+        {
+            using var pool = new SqliteConnection($"Data Source={path};Pooling=True");
+            SqliteConnection.ClearPool(pool);
+        }
+        Assert.Equal(OperationState.BackedUp, Assert.Single(await new SqliteOperationRepository(path).ListAsync()).State);
+    }
+
+    [Fact]
     public async Task RejectsNewerDatabaseSchema()
     {
         Directory.CreateDirectory(_root);

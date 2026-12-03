@@ -9,6 +9,7 @@ public static class MauiProgram
     public static MauiApp CreateMauiApp()
     {
         PhotoTime.App.Services.AppDiagnostics.Initialize();
+        PhotoTime.Application.Threading.PhotoWorkQueue.Initialize();
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>().ConfigureFonts(fonts =>
         {
@@ -18,7 +19,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<PhotoTime.Core.DateRules.FilenameDateParser>();
         builder.Services.AddSingleton<PhotoTime.Application.Abstractions.IMetadataFileEditor, PhotoTime.App.Platforms.Android.AndroidMetadataFileEditor>();
         builder.Services.AddSingleton<PhotoTime.Application.Abstractions.IOperationRepository>(_ =>
-            new PhotoTime.Infrastructure.Persistence.SqliteOperationRepository(Path.Combine(FileSystem.AppDataDirectory, "phototime.db")));
+            new PhotoTime.Infrastructure.Persistence.SqliteOperationRepository(Path.Combine(FileSystem.AppDataDirectory, "phototime.db"), usePooling: true));
         builder.Services.AddSingleton<PhotoTime.Application.Abstractions.IBackupStore>(_ =>
             new PhotoTime.Infrastructure.Backups.LocalBackupStore(Path.Combine(FileSystem.AppDataDirectory, "backups"),
                 () => { using var stats = new Android.OS.StatFs(FileSystem.AppDataDirectory); return stats.AvailableBytes; }));

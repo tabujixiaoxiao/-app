@@ -17,15 +17,23 @@ public sealed class AndroidPhotoMutator : IPhotoMutator
     [DllImport("libc", SetLastError = true)]
     private static extern int futimens(int fd, [In] Timespec[] times);
 
-    public Task ReplaceContentAsync(string id, Stream content, CancellationToken cancellationToken) => Task.Run(async () =>
+    public Task ReplaceContentAsync(string id, Stream content, CancellationToken cancellationToken) => PhotoTime.Application.Threading.PhotoWorkQueue.Run(async () =>
     {
         cancellationToken.ThrowIfCancellationRequested();
-        using var output = Resolver.OpenOutputStream(Uri.Parse(id)!, "rwt") ?? throw new IOException("无法打开资源写回。");
-        await content.CopyToAsync(output, cancellationToken);
-        await output.FlushAsync(cancellationToken);
+        using var uri = Uri.Parse(id)!;
+        using var descriptor = Resolver.OpenFileDescriptor(uri, "rwt") ?? throw new IOException("无法打开资源写回。");
+        try
+        {
+            // Close the stream before the provider descriptor so its on-close scanner sees final bytes.
+            await using var output = OpenStream(descriptor, FileAccess.Write);
+            await content.CopyToAsync(output, cancellationToken);
+            await output.FlushAsync(cancellationToken);
+            output.Flush(flushToDisk: true);
+        }
+        finally { descriptor.Close(); }
     }, cancellationToken);
 
-    public Task<FieldResult> SetModifiedAsync(string id, DateTimeOffset target, CancellationToken cancellationToken) => Task.Run(() =>
+    public Task<FieldResult> SetModifiedAsync(string id, DateTimeOffset target, CancellationToken cancellationToken) => PhotoTime.Application.Threading.PhotoWorkQueue.Run(() =>
     {
         cancellationToken.ThrowIfCancellationRequested();
         try
@@ -57,10 +65,14 @@ public sealed class AndroidPhotoMutator : IPhotoMutator
             using var media = MediaStore.GetMediaUri(global::Android.App.Application.Context, document);
             if (media is null) return new("相册拍摄时间", FieldStatus.Unsupported, "此资源没有系统相册映射");
             string? path;
-            using (var cursor = Own(Resolver.Query(media, new[] { "_data" }, null, null, null)))
+            using (var cursor = Own(Resolver.Query(media, new[] { "_data", "datetaken", "date_modified" }, null, null, null)))
             {
                 if (cursor?.MoveToFirst() != true) return new("相册拍摄时间", FieldStatus.Unverified, "相册记录已不存在");
                 path = cursor.IsNull(0) ? null : cursor.GetString(0);
+                long? indexedTaken = cursor.IsNull(1) || cursor.GetLong(1) <= 0 ? null : cursor.GetLong(1);
+                long? indexedModified = cursor.IsNull(2) ? null : cursor.GetLong(2) * 1000;
+                if (indexedTaken == expectedTakenMs && (expectedModifiedMs is null || indexedModified / 1000 == expectedModifiedMs / 1000))
+                    return new("相册拍摄时间", FieldStatus.Verified, "系统索引已自动更新，拍摄时间与修改时间已回读一致；具体相册排序由相册决定");
             }
             if (string.IsNullOrEmpty(path)) return new("相册拍摄时间", FieldStatus.Unsupported, "系统未返回本地扫描路径");
             // Path comes from the exact granted MediaStore row; it is only supplied to the system scanner.
@@ -84,7 +96,7 @@ public sealed class AndroidPhotoMutator : IPhotoMutator
             if (listener is { } pending)
             {
                 if (pending.Completion.Task.IsCompleted) pending.Dispose();
-                else _ = pending.Completion.Task.ContinueWith(_ => pending.Dispose(), TaskScheduler.Default);
+                else _ = pending.Completion.Task.ContinueWith(_ => pending.Dispose(), PhotoTime.Application.Threading.PhotoWorkQueue.Scheduler);
             }
         }
     }

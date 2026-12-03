@@ -174,7 +174,7 @@ public sealed class LibraryViewModel : ViewModelBase
             {
                 ct.Token.ThrowIfCancellationRequested();
                 Status=$"正在处理 {done+1}/{plans.Length}：{plan.Item.Name}";
-                var result=await Task.Run(()=>_modifications.ChangeAsync(plan.Item.File,plan.Target,ct.Token));
+                var result=await PhotoTime.Application.Threading.PhotoWorkQueue.Run(()=>_modifications.ChangeAsync(plan.Item.File,plan.Target,ct.Token));
                 done++;
                 if(result.State is OperationState.Partial or OperationState.Completed)
                 {
@@ -202,7 +202,7 @@ public sealed class LibraryViewModel : ViewModelBase
             foreach(var file in selected)
             {
                 ct.Token.ThrowIfCancellationRequested();Status=$"备份 {succeeded+failed+1}/{selected.Length}：{file.Name}";
-                var result=await Task.Run(()=>_backupService.BackupAsync(file,ct.Token));
+                var result=await PhotoTime.Application.Threading.PhotoWorkQueue.Run(()=>_backupService.BackupAsync(file,ct.Token));
                 if(result.State==OperationState.BackedUp)succeeded++;
                 else if(result.State==OperationState.Cancelled)break;
                 else {failed++;if(Errors.Count<100)Errors.Add(file.Name+"："+result.Message);}

@@ -34,7 +34,7 @@ public sealed class AndroidPhotoSource : IPhotoSource
     }
 
     public Task<ScanSummary> ScanAsync(PhotoFolder folder, IProgress<ScanUpdate> progress, CancellationToken cancellationToken) =>
-        Task.Run(() =>
+        PhotoTime.Application.Threading.PhotoWorkQueue.Run(() =>
         {
             using var tree = Uri.Parse(folder.Id)!;
             var pending = new Stack<(string Id, string Path)>();
@@ -94,7 +94,7 @@ public sealed class AndroidPhotoSource : IPhotoSource
     public async Task<Stream> OpenThumbnailAsync(string id, CancellationToken cancellationToken)
     {
         await ThumbnailSlots.WaitAsync(cancellationToken);
-        try { return await Task.Run<Stream>(() =>
+        try { return await PhotoTime.Application.Threading.PhotoWorkQueue.Run<Stream>(() =>
     {
         using var signal = new global::Android.OS.CancellationSignal();
         using var registration = cancellationToken.Register(signal.Cancel);
@@ -109,9 +109,12 @@ public sealed class AndroidPhotoSource : IPhotoSource
         finally { ThumbnailSlots.Release(); }
     }
 
-    public Task<Stream> OpenOriginalAsync(string id, CancellationToken cancellationToken) => Task.Run(() =>
+    public Task<Stream> OpenOriginalAsync(string id, CancellationToken cancellationToken) => PhotoTime.Application.Threading.PhotoWorkQueue.Run<Stream>(() =>
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Resolver.OpenInputStream(Uri.Parse(id)!) ?? throw new IOException("无法打开原始图片。");
+        using var uri = Uri.Parse(id)!;
+        using var descriptor = Resolver.OpenFileDescriptor(uri, "r") ?? throw new IOException("无法打开原始图片。");
+        try { return OpenStream(descriptor, FileAccess.Read); }
+        finally { descriptor.Close(); }
     }, cancellationToken);
 }

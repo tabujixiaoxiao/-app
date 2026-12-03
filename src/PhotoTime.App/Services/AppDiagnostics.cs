@@ -11,7 +11,7 @@ public static class AppDiagnostics
         AppDomain.CurrentDomain.UnhandledException+=(_,e)=>Write("unhandled",e.ExceptionObject.ToString()??"unknown");
         TaskScheduler.UnobservedTaskException+=(_,e)=>Write("unobserved",e.Exception.ToString());
         Android.Runtime.AndroidEnvironment.UnhandledExceptionRaiser+=(_,e)=>Write("android-unhandled",e.Exception.ToString());
-        Write("startup",$"version={AppInfo.VersionString}, sdk={Android.OS.Build.VERSION.SdkInt}");
+        Write("startup",$"version={AppInfo.VersionString}, sdk={Android.OS.Build.VERSION.SdkInt}, runtime={System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}, corelib={typeof(Task).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute),false).OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion}");
     }
     public static void Write(string phase,string detail)
     {
@@ -34,7 +34,7 @@ public static class AppDiagnostics
         {
             using var info=new Android.OS.Debug.MemoryInfo();
             Android.OS.Debug.GetMemoryInfo(info);
-            Write(phase,$"{detail}; managed={GC.GetTotalMemory(false)}; pssKB={info.TotalPss}; fd={Directory.EnumerateFiles("/proc/self/fd").Count()}");
+            Write(phase,$"{detail}; managed={GC.GetTotalMemory(false)}; pssKB={info.TotalPss}; fd={Directory.EnumerateFiles("/proc/self/fd").Count()}; threads={Directory.EnumerateDirectories("/proc/self/task").Count()}; pool={ThreadPool.ThreadCount}");
         }
         catch { Write(phase,detail); }
     }

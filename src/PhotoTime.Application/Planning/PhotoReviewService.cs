@@ -14,18 +14,24 @@ public sealed class PhotoReviewService(IPhotoInspector inspector)
     {
         var results=new PhotoReviewResult[candidates.Count];
         var completed=0;
-        await Parallel.ForEachAsync(Enumerable.Range(0,candidates.Count),
-            new ParallelOptions { MaxDegreeOfParallelism=2,CancellationToken=ct },async (index,token)=>
+        var next = -1;
+        async Task ReadWorker()
         {
+          while (true)
+          {
+            ct.ThrowIfCancellationRequested();
+            var index = Interlocked.Increment(ref next);
+            if (index >= candidates.Count) return;
+            var token = ct;
             var candidate=candidates[index];
             try
             {
-                var cheap=await inspector.InspectFileTimeAsync(candidate.File.Id,token).ConfigureAwait(false);
+                var cheap=await inspector.InspectFileTimeAsync(candidate.File.Id,token);
                 var difference=PhotoTimeDifference.Compare(candidate.Target,cheap.FileModifiedMilliseconds,zone);
                 PhotoMetadata? details=null;
                 if(difference==TimeDifference.NeedsCorrection)
                 {
-                    details=await inspector.InspectAsync(candidate.File.Id,token).ConfigureAwait(false);
+                    details=await inspector.InspectAsync(candidate.File.Id,token);
                     difference=PhotoTimeDifference.Compare(candidate.Target,details.FileModifiedMilliseconds,zone);
                 }
                 results[index]=new(candidate.File.Id,difference,details,
@@ -35,7 +41,9 @@ public sealed class PhotoReviewService(IPhotoInspector inspector)
             catch(Exception error) { results[index]=new(candidate.File.Id,TimeDifference.Unknown,null,error.Message); }
             var done=Interlocked.Increment(ref completed);
             if(done%10==0||done==candidates.Count)progress?.Report(done);
-        });
+          }
+        }
+        await Task.WhenAll(Threading.PhotoWorkQueue.Run(ReadWorker, ct), Threading.PhotoWorkQueue.Run(ReadWorker, ct));
         return results;
     }
 }

@@ -1,12 +1,12 @@
 # PhotoTime
 
-本地图片时间批量管理应用，使用 C# / .NET MAUI。当前完成阶段 1：分层工程、MVVM、三个基础页面与 Android 构建配置。图片扫描、时间修改、SQLite 持久化及撤销尚未实现。
+本地图片时间批量管理应用，使用 C# / .NET MAUI。当前 Android 测试版支持选择本地文件夹、递归扫描 JPG/JPEG、按文件名预览日期、筛选修改时间差异大于一天的图片，以及带备份、写后验证和撤销的批量修正。iOS 适配尚未完成。
 
 ## 项目结构
 
 - src/PhotoTime.Core：不依赖 UI 或平台的领域模型和日期规则。
 - src/PhotoTime.Application：用例与平台接口；依赖 Core。
-- src/PhotoTime.Infrastructure：后续 SQLite、备份及日志实现；依赖 Application。
+- src/PhotoTime.Infrastructure：SQLite、备份及日志实现；依赖 Application。
 - src/PhotoTime.App：MAUI 界面、ViewModel、依赖注入和平台适配。
 
 依赖方向：App → Application / Infrastructure → Core。平台接口定义在 Application，原生实现放在 App/Platforms。当前采用轻量 INotifyPropertyChanged 基类，后续随命令需求引入 MVVM Toolkit。
@@ -16,20 +16,20 @@
 - Android 10+（API 29），首页 / 操作记录 / 设置三个标签页。
 - 各页面通过构造函数注入 ViewModel，XAML 使用编译绑定。
 - 原生 iOS 模板保留，但尚未启用 iOS 目标、构建或验证。
-- 没有图片访问和修改操作，也没有虚构历史记录。
-- 未实现的模块仅保留程序集边界，不提供假实现。
+- 图片访问通过用户授予的文件夹权限进行，实际字段结果写入历史。
+- 当前仅支持本地存储中的 JPG/JPEG；自定义规则及中断恢复界面仍待完善。
 - Android 禁止系统自动备份；后续原图备份采用独立本地机制。
 - 应用 ID com.phototime.app 为开发标识，发布前确认所有权与唯一性。
 
 ## 环境与构建
 
-首阶段使用本机现有 .NET SDK 9.0.102、MAUI 9.0.14、Android API 35 / Build Tools 35.0.0、JDK 17。
+当前使用 .NET SDK 10.0.404、MAUI 10.0.110、Android API 36 / Build Tools 36.0.0、JDK 21。开发工具链单独安装于 D:\PhotoTimeTools，不覆盖原有 Visual Studio 环境。
 global.json 锁定 SDK 系列；应用依赖使用 packages.lock.json。
-这是本机编译基线，不表示已验证为当前发布所需工具链。正式发布前需升级受支持工具链并复测。
+当前为开发签名测试版，商店发布仍需单独验证和正式签名。
 
 在项目根目录执行：
 
-    ./scripts/build-android.ps1 -AndroidSdkDirectory 'D:\Android\android-sdk' -JavaSdkDirectory 'E:\java'
+    ./scripts/build-android.ps1 -AndroidSdkDirectory 'D:\Android\android-sdk' -JavaSdkDirectory 'D:\PhotoTimeTools\jdk21\jdk-21.0.13.1+2' -DotnetPath 'D:\PhotoTimeTools\dotnet10\dotnet.exe'
 
 脚本生成包含程序集的 Debug APK，复制至 artifacts/android/PhotoTime-debug.apk。
 它使用开发签名，不是商店发布包。构建需要联网恢复 NuGet 包，但应用图片处理设计为本地执行。

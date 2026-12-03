@@ -8,5 +8,5 @@ public interface IUserConfirmation
 public sealed class UserConfirmation : IUserConfirmation
 {
     public Task<bool> ConfirmAsync(string title, string detail) =>
-        Shell.Current.DisplayAlert(title, detail, "确认", "取消");
+        Shell.Current.DisplayAlertAsync(title, detail, "确认", "取消");
 }

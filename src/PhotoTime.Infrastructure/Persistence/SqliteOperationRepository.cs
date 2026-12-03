@@ -6,12 +6,13 @@ using PhotoTime.Core.History;
 
 namespace PhotoTime.Infrastructure.Persistence;
 
-public sealed class SqliteOperationRepository(string databasePath) : IOperationRepository
+public sealed class SqliteOperationRepository(string databasePath, bool usePooling = false) : IOperationRepository
 {
     private readonly string _connectionString = new SqliteConnectionStringBuilder {
-        DataSource = Path.GetFullPath(databasePath), Pooling = false
+        DataSource = Path.GetFullPath(databasePath), Pooling = usePooling
     }.ToString();
     private readonly SemaphoreSlim _gate = new(1);
+    private bool _initialized;
 
     private async Task<SqliteConnection> OpenAsync(CancellationToken ct)
     {
@@ -20,6 +21,7 @@ public sealed class SqliteOperationRepository(string databasePath) : IOperationR
         try
         {
             await connection.OpenAsync(ct);
+            if (_initialized) return connection;
             using var version = connection.CreateCommand();
             version.CommandText = "PRAGMA user_version;";
             var schema = Convert.ToInt32(await version.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
@@ -41,6 +43,10 @@ public sealed class SqliteOperationRepository(string databasePath) : IOperationR
                     """;
                 await migration.ExecuteNonQueryAsync(ct);
             }
+            using var durability = connection.CreateCommand();
+            durability.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;";
+            await durability.ExecuteNonQueryAsync(ct);
+            _initialized = true;
             return connection;
         }
         catch { await connection.DisposeAsync(); throw; }
