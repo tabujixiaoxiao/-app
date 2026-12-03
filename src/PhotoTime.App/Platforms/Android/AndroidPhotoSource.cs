@@ -4,6 +4,7 @@ using Android.Provider;
 using PhotoTime.Application.Abstractions;
 using PhotoTime.Core;
 using Uri = Android.Net.Uri;
+using static PhotoTime.App.Platforms.Android.AndroidResources;
 
 namespace PhotoTime.App.Platforms.Android;
 
@@ -26,8 +27,8 @@ public sealed class AndroidPhotoSource : IPhotoSource
         // Providers can decline persistent access. Do not pretend it will survive a restart.
         Resolver.TakePersistableUriPermission(uri, flags);
         var id = DocumentsContract.GetTreeDocumentId(uri)!;
-        var document = DocumentsContract.BuildDocumentUriUsingTree(uri, id)!;
-        using var cursor = Resolver.Query(document, new[] { DocumentsContract.Document.ColumnDisplayName }, null, null, null);
+        using var document = DocumentsContract.BuildDocumentUriUsingTree(uri, id)!;
+        using var cursor = Own(Resolver.Query(document, new[] { DocumentsContract.Document.ColumnDisplayName }, null, null, null));
         var name = cursor?.MoveToFirst() == true ? cursor.GetString(0) : null;
         return new(uri.ToString()!, name ?? "已选文件夹");
     }
@@ -35,7 +36,7 @@ public sealed class AndroidPhotoSource : IPhotoSource
     public Task<ScanSummary> ScanAsync(PhotoFolder folder, IProgress<ScanUpdate> progress, CancellationToken cancellationToken) =>
         Task.Run(() =>
         {
-            var tree = Uri.Parse(folder.Id)!;
+            using var tree = Uri.Parse(folder.Id)!;
             var pending = new Stack<(string Id, string Path)>();
             var visited = new HashSet<string>(StringComparer.Ordinal);
             pending.Push((DocumentsContract.GetTreeDocumentId(tree)!, ""));
@@ -47,16 +48,16 @@ public sealed class AndroidPhotoSource : IPhotoSource
                 if (!visited.Add(directory.Id)) continue;
                 try
                 {
-                    var children = DocumentsContract.BuildChildDocumentsUriUsingTree(tree, directory.Id)!;
+                    using var children = DocumentsContract.BuildChildDocumentsUriUsingTree(tree, directory.Id)!;
                     using var signal = new global::Android.OS.CancellationSignal();
                     using var registration = cancellationToken.Register(signal.Cancel);
-                    using var cursor = Resolver.Query(children, new[] {
+                    using var cursor = Own(Resolver.Query(children, new[] {
                         DocumentsContract.Document.ColumnDocumentId,
                         DocumentsContract.Document.ColumnDisplayName,
                         DocumentsContract.Document.ColumnMimeType,
                         DocumentsContract.Document.ColumnSize,
                         DocumentsContract.Document.ColumnLastModified
-                    }, null, null, null, signal) ?? throw new IOException("无法读取目录。");
+                    }, null, null, null, signal)) ?? throw new IOException("无法读取目录。");
                     while (cursor.MoveToNext())
                     {
                         cancellationToken.ThrowIfCancellationRequested();
@@ -69,7 +70,7 @@ public sealed class AndroidPhotoSource : IPhotoSource
                             continue;
                         }
                         if (!PhotoFormats.IsSupportedJpeg(name)) continue;
-                        var uri = DocumentsContract.BuildDocumentUriUsingTree(tree, id)!;
+                        using var uri = DocumentsContract.BuildDocumentUriUsingTree(tree, id)!;
                         long? size = cursor.IsNull(3) ? null : cursor.GetLong(3);
                         long modified = cursor.IsNull(4) ? 0 : cursor.GetLong(4);
                         DateTimeOffset? time = modified > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(modified) : null;
@@ -101,6 +102,7 @@ public sealed class AndroidPhotoSource : IPhotoSource
             ?? throw new IOException("缩略图不可用。");
         var stream = new MemoryStream();
         bitmap.Compress(Bitmap.CompressFormat.Jpeg!, 80, stream);
+        bitmap.Recycle();
         stream.Position = 0;
         return stream;
     }, cancellationToken); }

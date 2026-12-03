@@ -105,6 +105,21 @@ public sealed class SqliteOperationRepository(string databasePath) : IOperationR
         finally { _gate.Release(); }
     }
 
+    public async Task<OperationRecord?> GetAsync(string id, CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var db = await OpenAsync(cancellationToken);
+            using var command = db.CreateCommand();
+            command.CommandText = "SELECT Payload FROM Operations WHERE Id=$id;";
+            command.Parameters.AddWithValue("$id", id);
+            var value = await command.ExecuteScalarAsync(cancellationToken) as string;
+            return value is null ? null : JsonSerializer.Deserialize<OperationRecord>(value);
+        }
+        finally { _gate.Release(); }
+    }
+
     public async Task SaveSettingsAsync(AppSettings settings, CancellationToken cancellationToken = default)
     {
         if (settings.BackupLimitMb is < 64 or > 65536) throw new ArgumentOutOfRangeException(nameof(settings));

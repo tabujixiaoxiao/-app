@@ -15,8 +15,10 @@
                             <Label Text="{Binding Name}" FontAttributes="Bold" />
                             <Label Text="{Binding Detail}" FontSize="12" />
                             <Label Text="{Binding Message}" FontSize="12" />
+                            <Label Text="{Binding Fields}" FontSize="12" />
                             <Label Text="{Binding Backup}" FontSize="10" />
                             <Button Text="校验备份" Command="{Binding VerifyCommand}" />
+                            <Button Text="撤销此次修改" Command="{Binding UndoCommand}" />
                             <Label Text="{Binding Verification}" FontSize="12" />
                         </VerticalStackLayout>
                     </Border>

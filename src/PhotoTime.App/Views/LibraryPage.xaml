@@ -10,17 +10,18 @@
                 <Button Text="选择文件夹并扫描" Command="{Binding ScanCommand}" />
                 <Button Grid.Column="1" Text="取消任务" Command="{Binding CancelCommand}" />
             </Grid>
-            <Button Text="读取所选图片的原始时间与能力" Command="{Binding PreviewCommand}" />
-            <Button Text="备份所选原图（不修改）" Command="{Binding BackupCommand}" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8"><Button Text="读取并筛选时间" Command="{Binding PreviewCommand}" FontSize="13" /><Button Grid.Column="1" Text="仅备份所选" Command="{Binding BackupCommand}" FontSize="13" /></Grid>
+            <Button Text="备份并修改所选（先读取预览）" Command="{Binding ChangeCommand}" FontSize="13" /><Label Text="{Binding Timezone}" FontSize="11" />
             <ActivityIndicator IsRunning="{Binding Busy}" IsVisible="{Binding Busy}" />
             <Label Text="{Binding Status}" FontSize="13" />
+            <Label Text="{Binding FilterSummary}" FontSize="11" />
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                 <Label Text="{Binding Selection}" VerticalOptions="Center" />
                 <Button Grid.Column="1" Text="全选有效日期" Command="{Binding SelectAllCommand}" FontSize="12" />
                 <Button Grid.Column="2" Text="清空" Command="{Binding ClearSelectionCommand}" FontSize="12" />
             </Grid>
         </VerticalStackLayout>
-        <CollectionView Grid.Row="1" ItemsSource="{Binding Photos}" SelectionMode="None">
+        <CollectionView Grid.Row="1" ItemsSource="{Binding PhotoList}" SelectionMode="None">
             <CollectionView.EmptyView>
                 <Label Text="扫描后在这里预览图片和日期。" Margin="0,24" />
             </CollectionView.EmptyView>
@@ -43,7 +44,7 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
         <VerticalStackLayout Grid.Row="2" Spacing="4">
-            <Label Text="只读预览：当前不修改图片。EXIF 显示原始标签，未填写时区不推测。可写声明不是修改成功保证。文件名未提供时区。" FontSize="11" />
+            <Label Text="修改前请核对目标时间。创建时间不支持；EXIF、修改时间和相册索引分别验证。可在操作记录撤销。" FontSize="11" />
             <Label Text="扫描错误（最多显示 100 条）" FontSize="11" />
             <CollectionView ItemsSource="{Binding Errors}" HeightRequest="56" SelectionMode="None">
                 <CollectionView.ItemTemplate><DataTemplate x:DataType="x:String"><Label Text="{Binding .}" FontSize="11" /></DataTemplate></CollectionView.ItemTemplate>

@@ -12,7 +12,7 @@ public sealed class HomeViewModel : ViewModelBase
     public string Title => "让照片回到正确的时间";
     public string Description => "先试试从文件名识别日期。";
     public string Status => "开发进度 · 图片扫描与预览";
-    public string Availability => "打开“图片”标签可选择文件夹，扫描 JPG/JPEG 并多选预览。当前不会修改图片。";
+    public string Availability => "打开“图片”标签可选择文件夹，扫描 JPG/JPEG 并多选预览。请先读取时间预览，确认后可备份并修改。";
     public string Filename
     {
         get => _filename;

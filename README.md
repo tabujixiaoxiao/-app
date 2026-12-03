@@ -135,3 +135,22 @@ SampleCheck 输出目录必须为新目录；它是 Windows 样本验证工具�
 最新证据：artifacts/native-android-check/result.json、independent-check.json、metadata-detail.json；旧原生重写实验保留于 native-androidx-rewrite-check。
 本次最终 Android Debug 构建 0 警告 / 0 错误，APK 签名验证通过，已安装并在 Android 15 模拟器运行，logcat 未见 AndroidRuntime 崩溃。
 输入 images 中的源文件未修改；Windows 修改副本、备份与恢复副本在 sample-check-04，Android 修改副本在 native-android-check。后续新增样本未自动纳入此次 7 张固定快照。
+
+## 0.1.1：缺失 EXIF / 拍摄时间标签修复
+
+支持完全没有 EXIF、缺少 ExifIFD 子目录、存在 EXIF 但缺少 DateTimeOriginal。通过追加 TIFF 目录和时间数据保留原有数据偏移、厂商不透明数据和 JPEG 图像流；不通过重编码像素或丢弃私有标签腾出空间。新增 Original、OffsetTimeOriginal 和相关亚秒标签；APP1 超出 65535 字节时明确拒绝。
+新增标签后重新读取文件大小，避免再次修改使用扫描旧大小导致备份校验失败。当前 68 个测试通过，含大小端、未知标签保留、无 EXIF 的 JFIF/XMP/ICC 段保持、APP1 上限和无需重新扫描再次修改。
+Android 15 模拟器通过正式 SAF 修改界面验证三类缺失元数据图片：EXIF、文件修改时间和相册索引全部回读一致，文件创建时间仍明确不支持。独立 Pillow 校验像素、非 EXIF 字节和已有元数据保持一致。证据见 artifacts/exif-missing-test/validation-report.json。
+最终 Debug APK 构建 0 警告、0 错误，签名校验通过，versionName=0.1.1 / versionCode=2。项目根目录 PhotoTime-安卓测试版.apk 已更新，与 artifacts/android/PhotoTime-debug.apk 的 SHA256 一致：73D3955CD297BE0DC85D2D34DBB91C87816766910D8E562AAD0D684E976E690E。
+
+## 0.1.2：批量稳定性、一天差异筛选与读取优化
+
+读取并筛选按设备当前时区解释文件名目标时间，仅保留与文件修改时间绝对差严格大于 24 小时的图片；正好 24 小时隐藏。无法解析日期、无法读取修改时间及夏令时歧义计入无法比较，不当作正确。
+先读文件属性，只对待修正图片读取 EXIF / 相册详情，最多两个只读任务并发。批量修改仍逐张进行，保留备份、源文件指纹检查、写回验证和撤销，不通过去掉安全步骤换速度。
+JPEG 编辑只把文件头 / EXIF 放入内存，压缩图像数据流式复制。Android Cursor 和 ParcelFileDescriptor 显式 Close 后释放 Java peer；压缩后的缩略图立即回收 Bitmap 像素。批量任务在后台执行，工作期间卸下列表源，避免数百行原始时间逐项更新导致原生列表重排。全选状态批量通知，取消和异常边界保留。
+增加本地诊断日志：记录启动、批次与每十张进度的托管内存、PSS、文件描述符数量；设置页可主动导出。没有手机本次崩溃日志，不能断言已确定手机闪退的唯一根因。
+79 个自动化测试通过，包括严格一天边界、双向差异、300 项正确图片跳过昂贵读取、最大两个读取任务、单项异常隔离、流式输出等价和取消后不覆盖输入。
+
+0.1.2 Android 15 模拟器验证结果：302 张扫描后隐藏时间正确和恰好差一天的 2 张，保留 300 张。连续修正 300/300，失败 0，PID 始终 12463，无应用重启；输出逐字节匹配独立补丁，文件修改时间和相册索引全部回读一致，创建时间不支持按字段记录。两张隐藏图片字节与修改时间保持测试预设值，未产生修改历史。
+约 0.6 MB/张的重复样本批次用时 223.70 秒（模拟器数据，不代表真机固定速度）。每十张采样托管内存约 9.4～25 MiB，FD 136～142，没有随 300 张累计增长。证据：artifacts/batch300/validation.json、final.log、completed.png、final-history.db、output.tar。
+最终构建 0 警告、0 错误，APK 签名通过，根目录 PhotoTime-安卓测试版.apk 已更新为 0.1.2，与构建产物一致。SHA256：4BC25631368B9EA9856E30546939047668CCDD931099C99F69FCC6557C984110。手机上若仍出现闪退，应从设置导出本地诊断，以确认设备上的具体原因；模拟器未复现同一手机崩溃堆栈。

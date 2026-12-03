@@ -8,6 +8,7 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+        PhotoTime.App.Services.AppDiagnostics.Initialize();
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>().ConfigureFonts(fonts =>
         {
@@ -22,6 +23,16 @@ public static class MauiProgram
             new PhotoTime.Infrastructure.Backups.LocalBackupStore(Path.Combine(FileSystem.AppDataDirectory, "backups"),
                 () => { using var stats = new Android.OS.StatFs(FileSystem.AppDataDirectory); return stats.AvailableBytes; }));
         builder.Services.AddSingleton<PhotoTime.Application.Processing.PhotoBackupService>();
+        builder.Services.AddSingleton<PhotoTime.Application.Abstractions.IPhotoMutator, PhotoTime.App.Platforms.Android.AndroidPhotoMutator>();
+        builder.Services.AddSingleton<PhotoTime.App.Services.IUserConfirmation, PhotoTime.App.Services.UserConfirmation>();
+        builder.Services.AddSingleton<PhotoTime.Application.Processing.PhotoModificationService>(sp => new(
+            sp.GetRequiredService<PhotoTime.Application.Abstractions.IPhotoSource>(),
+            sp.GetRequiredService<PhotoTime.Application.Abstractions.IMetadataFileEditor>(),
+            sp.GetRequiredService<PhotoTime.Application.Abstractions.IPhotoMutator>(),
+            sp.GetRequiredService<PhotoTime.Application.Abstractions.IBackupStore>(),
+            sp.GetRequiredService<PhotoTime.Application.Abstractions.IOperationRepository>(),
+            sp.GetRequiredService<PhotoTime.Application.Processing.PhotoBackupService>(),
+            Path.Combine(FileSystem.CacheDirectory, "staging")));
         builder.Services.AddSingleton<PhotoTime.Application.Abstractions.IPhotoSource, PhotoTime.App.Platforms.Android.AndroidPhotoSource>();
         builder.Services.AddSingleton<LibraryViewModel>();
         builder.Services.AddSingleton<PhotoTime.Application.Abstractions.IPhotoInspector, PhotoTime.App.Platforms.Android.AndroidPhotoInspector>();

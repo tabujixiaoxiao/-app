@@ -5,6 +5,7 @@ using AndroidX.ExifInterface.Media;
 using PhotoTime.Application.Abstractions;
 using PhotoTime.Core.Metadata;
 using Uri = Android.Net.Uri;
+using static PhotoTime.App.Platforms.Android.AndroidResources;
 
 namespace PhotoTime.App.Platforms.Android;
 
@@ -19,9 +20,11 @@ public sealed class AndroidPhotoInspector : IPhotoInspector
         return string.IsNullOrWhiteSpace(text) ? Missing("未包含此标签") : new(ReadState.Available, text);
     }
 
-    public Task<PhotoMetadata> InspectAsync(string id, CancellationToken cancellationToken) => Task.Run(() =>
+    public Task<PhotoMetadata> InspectAsync(string id, CancellationToken cancellationToken) => ReadAsync(id, true, cancellationToken);
+    public Task<PhotoMetadata> InspectFileTimeAsync(string id, CancellationToken cancellationToken) => ReadAsync(id, false, cancellationToken);
+    private Task<PhotoMetadata> ReadAsync(string id, bool includeDetails, CancellationToken cancellationToken) => Task.Run(() =>
     {
-        var uri = Uri.Parse(id)!;
+        using var uri = Uri.Parse(id)!;
         using var signal = new global::Android.OS.CancellationSignal();
         using var registration = cancellationToken.Register(signal.Cancel);
         var original = Missing("未读取");
@@ -30,9 +33,11 @@ public sealed class AndroidPhotoInspector : IPhotoInspector
         var modified = Missing("提供方未返回修改时间");
         var album = Missing("没有可关联的相册记录");
         string? mediaUri = null;
+        long? albumMs = null, modifiedMs = null;
+        long? fileSize = null;
         var write = new FieldCapability(WriteCapability.NotAuthorized, "尚未确认写权限");
         var albumWrite = new FieldCapability(WriteCapability.Unsupported, "未关联相册资源");
-        try
+        if (includeDetails) try
         {
             cancellationToken.ThrowIfCancellationRequested();
             // Read-only: never open in rw merely to probe capabilities.
@@ -54,12 +59,16 @@ public sealed class AndroidPhotoInspector : IPhotoInspector
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            using var cursor = Resolver.Query(uri, new[] { DocumentsContract.Document.ColumnLastModified,
-                DocumentsContract.Document.ColumnFlags }, null, null, null, signal)
+            using var cursor = Own(Resolver.Query(uri, new[] { DocumentsContract.Document.ColumnLastModified,
+                DocumentsContract.Document.ColumnFlags, DocumentsContract.Document.ColumnSize }, null, null, null, signal))
                 ?? throw new IOException("无法读取文件属性。");
             if (!cursor.MoveToFirst()) throw new FileNotFoundException("图片已移动或删除。");
+            fileSize = cursor.IsNull(2) ? null : cursor.GetLong(2);
             if (!cursor.IsNull(0) && cursor.GetLong(0) > 0)
+            {
+                modifiedMs = cursor.GetLong(0);
                 modified = new(ReadState.Available, Format(DateTimeOffset.FromUnixTimeMilliseconds(cursor.GetLong(0))));
+            }
             var supportsWrite = !cursor.IsNull(1) &&
                 (cursor.GetLong(1) & (long)DocumentContractFlags.SupportsWrite) != 0;
             var permission = global::Android.App.Application.Context.CheckUriPermission(uri,
@@ -75,19 +84,20 @@ public sealed class AndroidPhotoInspector : IPhotoInspector
             write = new(WriteCapability.NotAuthorized, "无法确认文件能力：" + error.Message);
         }
 
-        try
+        if (includeDetails) try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var media = MediaStore.GetMediaUri(global::Android.App.Application.Context, uri);
+            using var media = MediaStore.GetMediaUri(global::Android.App.Application.Context, uri);
             if (media is not null)
             {
                 mediaUri = media.ToString();
-                using var cursor = Resolver.Query(media, new[] { "datetaken" }, null, null, null, signal)
+                using var cursor = Own(Resolver.Query(media, new[] { "datetaken" }, null, null, null, signal))
                     ?? throw new IOException("无法查询相册记录。");
                 if (!cursor.MoveToFirst()) throw new FileNotFoundException("相册资源记录不存在。");
                 album = !cursor.IsNull(0) && cursor.GetLong(0) > 0
                     ? new(ReadState.Available, Format(DateTimeOffset.FromUnixTimeMilliseconds(cursor.GetLong(0))))
                     : Missing("相册记录未包含拍摄时间");
+                albumMs = !cursor.IsNull(0) && cursor.GetLong(0) > 0 ? cursor.GetLong(0) : null;
                 albumWrite = new(WriteCapability.RequiresVerification, "已关联资源；仍可能需要系统写入确认，相册排序效果不作保证");
             }
         }
@@ -98,7 +108,7 @@ public sealed class AndroidPhotoInspector : IPhotoInspector
         }
         cancellationToken.ThrowIfCancellationRequested();
         return new PhotoMetadata(original, offset, subsecond, modified, album, mediaUri, write,
-            new(WriteCapability.Unsupported, "SAF 没有通用设置文件修改/创建时间的接口，当前路径不支持"), albumWrite);
+            new(WriteCapability.RequiresVerification, "修改时间可尝试通过授权描述符设置，须回读验证；创建时间不支持"), albumWrite, albumMs, modifiedMs, fileSize);
     }, cancellationToken);
 
     private static string Format(DateTimeOffset date) => date.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture);

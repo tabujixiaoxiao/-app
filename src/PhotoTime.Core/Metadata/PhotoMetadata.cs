@@ -15,4 +15,4 @@ public sealed record PhotoMetadata(
     string? MediaUri,
     FieldCapability ExifWrite,
     FieldCapability FileTimeWrite,
-    FieldCapability AlbumWrite);
+    FieldCapability AlbumWrite, long? AlbumTakenMilliseconds = null, long? FileModifiedMilliseconds = null, long? FileSize = null);

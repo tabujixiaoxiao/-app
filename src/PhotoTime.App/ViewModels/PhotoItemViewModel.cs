@@ -13,6 +13,10 @@ public sealed class PhotoItemViewModel : ViewModelBase
     public string MetadataPreview { get => _metadataPreview; private set => SetProperty(ref _metadataPreview, value); }
     public void SetMetadata(PhotoTime.Core.Metadata.PhotoMetadata metadata)
     {
+        Metadata = metadata;
+        File = File with { Size = metadata.FileSize ?? File.Size,
+            Modified = metadata.FileModifiedMilliseconds is { } ms ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : File.Modified };
+        Notify(nameof(Original));
         static string Describe(PhotoTime.Core.Metadata.MetadataField field) => field.State == PhotoTime.Core.Metadata.ReadState.Available
             ? field.Value ?? "" : (field.State == PhotoTime.Core.Metadata.ReadState.Missing ? "未设置" : "不可读取") + "：" + field.Detail;
         MetadataPreview = "EXIF 原始拍摄时间：" + Describe(metadata.ExifOriginal) +
@@ -24,7 +28,9 @@ public sealed class PhotoItemViewModel : ViewModelBase
             "\n文件时间能力：" + metadata.FileTimeWrite.Reason +
             "\n相册日期能力：" + metadata.AlbumWrite.Reason;
     }
-    public PhotoFile File { get; }
+    public PhotoFile File { get; private set; }
+    public DateTime? TargetValue { get; }
+    public PhotoTime.Core.Metadata.PhotoMetadata? Metadata { get; private set; }
     public string Name => File.Name;
     public string RelativePath => File.RelativePath;
     public string Original => File.Modified is { } date
@@ -45,6 +51,7 @@ public sealed class PhotoItemViewModel : ViewModelBase
         _source = source;
         var result = parser.Parse(file.Name);
         CanSelect = result.Status == RecognitionStatus.Success;
+        TargetValue = CanSelect ? result.Candidates[0].Value : null;
         Target = result.Status switch
         {
             RecognitionStatus.Success => "目标：" + result.Candidates[0].Value!.Value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) +

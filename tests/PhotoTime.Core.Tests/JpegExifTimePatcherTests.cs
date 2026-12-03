@@ -27,7 +27,15 @@ public class JpegExifTimePatcherTests
     public void RejectsMalformedOrMissingExif(byte[] bytes) =>
         Assert.ThrowsAny<Exception>(() => JpegExifTimePatcher.Patch(bytes, DateTimeOffset.UtcNow));
 
-    private static byte[] Sample(bool little)
+    [Fact]
+    public void RejectsTimeDataAliasingDirectoryBytes()
+    {
+        var bytes = Sample(true);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(48, 4), 8);
+        Assert.Throws<InvalidDataException>(() => JpegExifTimePatcher.Patch(bytes, DateTimeOffset.UtcNow));
+    }
+
+    internal static byte[] Sample(bool little)
     {
         var jpeg = new byte[78];
         jpeg[0]=255; jpeg[1]=216; jpeg[2]=255; jpeg[3]=225;

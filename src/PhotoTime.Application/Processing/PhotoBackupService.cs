@@ -19,7 +19,7 @@ public sealed class PhotoBackupService(IPhotoSource source, IPhotoInspector insp
             await repository.SaveAsync(operation, cancellationToken);
             await using (var input = await source.OpenOriginalAsync(file.Id, cancellationToken))
             {
-                var artifact = await backups.CreateAsync(operation.Id, input, file.Size,
+                var artifact = await backups.CreateAsync(operation.Id, input, operation.OriginalMetadata.FileSize ?? file.Size,
                     (long)settings.BackupLimitMb * 1024 * 1024, cancellationToken);
                 operation = operation with { Backup = artifact };
             }
