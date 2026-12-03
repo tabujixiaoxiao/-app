@@ -9,4 +9,9 @@ public partial class HistoryPage : ContentPage
         InitializeComponent();
         BindingContext = viewModel;
     }
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        await ((HistoryViewModel)BindingContext).LoadAsync();
+    }
 }

@@ -486,3 +486,7 @@ $RECYCLE.BIN/
 artifacts/
 
 !src/PhotoTime.App/
+
+/images/
+!src/PhotoTime.Infrastructure/Backups/
+!src/PhotoTime.Infrastructure/Backups/**

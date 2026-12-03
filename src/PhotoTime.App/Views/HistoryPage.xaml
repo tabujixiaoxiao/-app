@@ -3,10 +3,25 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:PhotoTime.App.ViewModels"
              x:Class="PhotoTime.App.Views.HistoryPage" x:DataType="vm:HistoryViewModel" Title="操作记录">
-    <ScrollView>
-        <VerticalStackLayout Padding="24,40" Spacing="16">
-            <Label Text="{Binding Title}" FontSize="26" FontAttributes="Bold" />
-            <Label Text="{Binding Description}" FontSize="16" />
-        </VerticalStackLayout>
-    </ScrollView>
+    <Grid Padding="16" RowDefinitions="Auto,Auto,*" RowSpacing="12">
+        <Button Text="刷新操作记录" Command="{Binding RefreshCommand}" />
+        <Label Grid.Row="1" Text="{Binding Status}" />
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Items}" SelectionMode="None">
+            <CollectionView.EmptyView><Label Text="暂无操作记录。" /></CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:HistoryItemViewModel">
+                    <Border Padding="12" Margin="0,0,0,8" StrokeShape="RoundRectangle 12">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{Binding Name}" FontAttributes="Bold" />
+                            <Label Text="{Binding Detail}" FontSize="12" />
+                            <Label Text="{Binding Message}" FontSize="12" />
+                            <Label Text="{Binding Backup}" FontSize="10" />
+                            <Button Text="校验备份" Command="{Binding VerifyCommand}" />
+                            <Label Text="{Binding Verification}" FontSize="12" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
 </ContentPage>

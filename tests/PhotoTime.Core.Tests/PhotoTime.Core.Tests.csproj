@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\PhotoTime.Core\PhotoTime.Core.csproj" />
     <ProjectReference Include="..\..\src\PhotoTime.Application\PhotoTime.Application.csproj" />
+    <ProjectReference Include="..\..\src\PhotoTime.Infrastructure\PhotoTime.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

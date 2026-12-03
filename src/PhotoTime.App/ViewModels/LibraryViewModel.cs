@@ -10,6 +10,7 @@ public sealed class LibraryViewModel : ViewModelBase
     private readonly IPhotoSource _source;
     private readonly FilenameDateParser _parser;
     private readonly IPhotoInspector _inspector;
+    private readonly PhotoTime.Application.Processing.PhotoBackupService _backupService;
     private CancellationTokenSource? _scan;
     private bool _busy;
     private string _status = "选择一个文件夹，递归扫描本地 JPG/JPEG。";
@@ -27,12 +28,16 @@ public sealed class LibraryViewModel : ViewModelBase
     public ICommand SelectAllCommand { get; }
     public ICommand ClearSelectionCommand { get; }
     public ICommand PreviewCommand { get; }
+    public ICommand BackupCommand { get; }
 
-    public LibraryViewModel(IPhotoSource source, FilenameDateParser parser, IPhotoInspector inspector)
+    public LibraryViewModel(IPhotoSource source, FilenameDateParser parser, IPhotoInspector inspector,
+        PhotoTime.Application.Processing.PhotoBackupService backupService)
     {
         _source = source;
         _parser = parser;
         _inspector = inspector;
+        _backupService = backupService;
+        BackupCommand = new Command(async () => await BackupAsync(), () => !Busy && _selectedCount > 0);
         PreviewCommand = new Command(async () => await PreviewAsync(), () => !Busy && _selectedCount > 0);
         ScanCommand = new Command(async () => await ScanAsync(), () => !Busy);
         CancelCommand = new Command(() => { _scan?.Cancel(); Status = "正在取消，等待文件提供方结束当前查询…"; }, () => Busy && _scan is not null);
@@ -42,8 +47,41 @@ public sealed class LibraryViewModel : ViewModelBase
 
     private void RefreshCommands()
     {
-        foreach (var command in new[] { ScanCommand, CancelCommand, SelectAllCommand, ClearSelectionCommand, PreviewCommand })
+        foreach (var command in new[] { ScanCommand, CancelCommand, SelectAllCommand, ClearSelectionCommand, PreviewCommand, BackupCommand })
             (command as Command)?.ChangeCanExecute();
+    }
+
+    private async Task BackupAsync()
+    {
+        if (Busy) return;
+        var selected = Photos.Where(p => p.IsSelected).Select(p => p.File).ToArray();
+        if (selected.Length == 0) return;
+        Busy = true;
+        using var cancellation = new CancellationTokenSource();
+        _scan = cancellation;
+        RefreshCommands();
+        var succeeded = 0;
+        var failed = 0;
+        try
+        {
+            for (var i = 0; i < selected.Length; i++)
+            {
+                cancellation.Token.ThrowIfCancellationRequested();
+                Status = $"备份 {i + 1}/{selected.Length}：{selected[i].Name}";
+                var result = await _backupService.BackupAsync(selected[i], cancellation.Token);
+                if (result.State == PhotoTime.Core.History.OperationState.BackedUp) succeeded++;
+                else if (result.State == PhotoTime.Core.History.OperationState.Cancelled) break;
+                else
+                {
+                    failed++;
+                    if (Errors.Count < 100) Errors.Add(result.SourceName + "：" + result.Message);
+                }
+            }
+            Status = $"备份{(cancellation.IsCancellationRequested ? "已取消" : "结束")}：成功 {succeeded}，失败 {failed}。原图未修改，详见操作记录。";
+        }
+        catch (OperationCanceledException) { Status = $"备份已取消，已完成 {succeeded} 张；原图未修改。"; }
+        catch (Exception error) { Status = "备份任务未完成：" + error.Message; }
+        finally { _scan = null; Busy = false; }
     }
 
     private async Task PreviewAsync()
@@ -132,5 +170,6 @@ public sealed class LibraryViewModel : ViewModelBase
     {
         Selection = $"已选 {_selectedCount} 张 / 共 {Photos.Count} 张";
         (PreviewCommand as Command)?.ChangeCanExecute();
+        (BackupCommand as Command)?.ChangeCanExecute();
     }
 }

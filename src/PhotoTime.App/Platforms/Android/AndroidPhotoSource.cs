@@ -106,4 +106,10 @@ public sealed class AndroidPhotoSource : IPhotoSource
     }, cancellationToken); }
         finally { ThumbnailSlots.Release(); }
     }
+
+    public Task<Stream> OpenOriginalAsync(string id, CancellationToken cancellationToken) => Task.Run(() =>
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Resolver.OpenInputStream(Uri.Parse(id)!) ?? throw new IOException("无法打开原始图片。");
+    }, cancellationToken);
 }

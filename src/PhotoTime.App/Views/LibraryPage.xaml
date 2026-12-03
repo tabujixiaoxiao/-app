@@ -11,6 +11,7 @@
                 <Button Grid.Column="1" Text="取消任务" Command="{Binding CancelCommand}" />
             </Grid>
             <Button Text="读取所选图片的原始时间与能力" Command="{Binding PreviewCommand}" />
+            <Button Text="备份所选原图（不修改）" Command="{Binding BackupCommand}" />
             <ActivityIndicator IsRunning="{Binding Busy}" IsVisible="{Binding Busy}" />
             <Label Text="{Binding Status}" FontSize="13" />
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">

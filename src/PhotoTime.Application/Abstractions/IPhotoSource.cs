@@ -10,4 +10,5 @@ public interface IPhotoSource
     Task<PhotoFolder?> PickFolderAsync();
     Task<ScanSummary> ScanAsync(PhotoFolder folder, IProgress<ScanUpdate> progress, CancellationToken cancellationToken);
     Task<Stream> OpenThumbnailAsync(string id, CancellationToken cancellationToken);
+    Task<Stream> OpenOriginalAsync(string id, CancellationToken cancellationToken);
 }

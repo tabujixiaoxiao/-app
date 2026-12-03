@@ -110,3 +110,28 @@ MediaStore.getMediaUri 只使用系统资源映射，不按同名文件推测。
 - https://developer.android.com/reference/android/provider/DocumentsContract.Document
 
 本次最终验证：37 个自动化测试通过；Android Debug 构建 0 警告、0 错误；APK 签名验证通过。输出已更新（112015477 字节）。原始时间预览尚未进行设备交互测试。下一步：SQLite 历史、原始备份和恢复基础设施，然后接入单张写入及回读验证。
+
+## SQLite / 备份与真实样本验证（2026-12-03）
+
+- 增加 SQLite schema v1：Operations、OperationEvents、Settings；操作状态与日志在同一事务提交，禁止降级打开更新版本数据库。
+- 原图备份使用私有目录与随机标识，不用源文件名构造备份路径。支持总配额、可用空间保留、复制 SHA256、落盘回读校验和源文件再读取比对。
+- 已接入图片页备份按钮、历史记录与备份校验按钮、SQLite 配额设置。备份完成不表示已修改原图。
+- 51 个自动化用例通过，包括 SQLite 重开、配额/空间不足、备份损坏、源图片同长度变化、JPEG 大小端原位修改。
+- Windows 样本测试在副本上进行，原始 images 不写入、不纳入 Git。最新样本快照见 artifacts/sample-check-04/report.json，7 张 JPG；视频与未下载完成文件跳过。Windows 文件创建/修改时间设置成功；字节恢复校验与独立 Pillow 像素校验通过。
+- 已安装 Android 15 API35 x86_64 模拟器（PhotoTime_API35，AVD 在 D:/Android/avd），通过真实系统选择器授权、扫描 5 张、读取 EXIF/MediaStore 拍摄时间、备份 5 张和显示历史记录。过程 XML/截图见 artifacts/android-runtime。
+- 首次 AndroidX SaveAttributes 实验保留像素/GPS，但丢失样本的厂商私有标签 0xA40B，且重排其他 EXIF 字段；记录保留于 artifacts/native-androidx-rewrite-check。这不是全部元数据保留成功。
+- 因上述实测，现有时间标签采用 Core/JpegExifTimePatcher 的 C# 原位补丁并由 AndroidX 原生回读确认。只改已有 DateTimeOriginal、相关亚秒/已有时区标签，不重排 TIFF，也不补造缺失时区。没有既存标签或结构不支持时明确失败，不静默退回有损元数据重写。
+- AndroidSampleValidator 是 DEBUG 专用集成入口，只操作 app 私有 sample-validation 副本，不是 SAF/MediaStore 原图修改按钮。验证源在 adb run-as 下复制；通过 --ez phototime_selftest true 启动。
+- SAF 原图写回、相册更新、原图撤销 UI、崩溃恢复及 iOS 尚未完成，目标保持进行中。
+
+复现实验：
+
+    dotnet run --project tools/PhotoTime.SampleCheck -- images artifacts/new-sample-check
+    python scripts/verify-android-samples.py D:/Android/android-sdk/platform-tools/adb.exe
+
+SampleCheck 输出目录必须为新目录；它是 Windows 样本验证工具，不是 Android EXIF 库的替代。Pillow 仅用于独立测试，不是 App 的运行依赖。
+
+最终样本复测结果：7/7 JPG 的 Android 私有修改副本与独立桌面补丁逐字节一致；像素、GPS、非目标主 IFD / EXIF / Interop 值均一致；只改变目标拍摄时间及相关亚秒。Android SQLite 写入重读、备份回读、恢复字节校验和私有文件 mtime 均通过。原生接口负责回读，不再执行会丢失样本私有标签的整段 EXIF 重写。
+最新证据：artifacts/native-android-check/result.json、independent-check.json、metadata-detail.json；旧原生重写实验保留于 native-androidx-rewrite-check。
+本次最终 Android Debug 构建 0 警告 / 0 错误，APK 签名验证通过，已安装并在 Android 15 模拟器运行，logcat 未见 AndroidRuntime 崩溃。
+输入 images 中的源文件未修改；Windows 修改副本、备份与恢复副本在 sample-check-04，Android 修改副本在 native-android-check。后续新增样本未自动纳入此次 7 张固定快照。

@@ -10,6 +10,10 @@
             <Label Text="{Binding Scope}" />
             <Label Text="{Binding Privacy}" />
             <Label Text="{Binding Availability}" />
+            <Label Text="本地备份总配额（MiB，64～65536）" />
+            <Entry Text="{Binding BackupLimit}" Keyboard="Numeric" />
+            <Button Text="保存配置" Command="{Binding SaveCommand}" />
+            <Label Text="{Binding Status}" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
