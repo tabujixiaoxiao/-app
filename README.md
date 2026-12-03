@@ -62,3 +62,19 @@ Visual Studio 可打开 PhotoTime.sln；需在 IDE 的 Android 设置中指向�
 - SHA256：64187B88A5836DA6E7E5C05060071A613F8F08BA8A76C4843695C1AFACDCF2EC。
 - Git 暂存差异格式检查通过。
 - 尚未进行设备启动、导航交互或视觉验收；没有性能实测结果。
+
+## 阶段 2：文件名日期识别
+
+已实现 Core 中独立的 FilenameDateParser，以及首页文件名输入、识别命令与结果展示。
+支持 yyyyMMdd、yyyyMMddHHmmss、yyyyMMdd_HHmmss（也支持空格/短横线连接），以及 yyyy-MM-dd、yyyy_MM_dd；分隔日期可附加 T/空格/下划线连接的 HH:mm:ss 或 HH-mm-ss。
+通过实际日历解析验证日期、闰年与时间范围。日期精度和匹配原文、位置保留；日期值为 Unspecified，不隐式推断时区。只有日期时补午夜并在界面提示。
+多个候选（包含重复日期或无效候选）一律返回歧义；没有候选、无效日期、输入过长分别返回明确状态。只检查路径最后的文件名，输入限制为 4096 字符，正则设置超时。
+当前为内置规则，自定义规则编辑器、时区选择和手动消歧留待后续阶段。不会读取或修改图片。
+
+测试命令：
+
+    dotnet test tests/PhotoTime.Core.Tests/PhotoTime.Core.Tests.csproj
+
+28 个自动化用例通过，覆盖常见格式、补午夜、闰年、非法日期时间、多个候选、路径隔离和输入长度。Android 界面仍需设备交互验证。
+
+阶段 2 Android Debug 构建通过：0 警告、0 错误；APK 签名验证通过。最新输出覆盖 artifacts/android/PhotoTime-debug.apk（111954037 字节）；阶段 1 的哈希仅用于旧包。

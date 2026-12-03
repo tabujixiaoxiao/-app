@@ -16,6 +16,11 @@
                     <Label Text="{Binding Availability}" />
                 </VerticalStackLayout>
             </Border>
+            <Label Text="文件名日期测试" FontSize="20" FontAttributes="Bold" />
+            <Entry Text="{Binding Filename}" Placeholder="例如 IMG_20260612.jpg" AutomationId="FilenameInput" />
+            <Button Text="识别日期" Command="{Binding RecognizeCommand}" AutomationId="RecognizeButton" />
+            <Label Text="{Binding Result}" FontSize="16" AutomationId="RecognitionResult" />
+            <Label Text="支持：20260612、20260612_143025、2026-06-12、2026-06-12T14:30:25" FontSize="13" />
             <Label Text="接下来的使用流程" FontSize="20" FontAttributes="Bold" />
             <Label Text="01  选择文件夹与图片" />
             <Label Text="02  确认识别日期与修改范围" />
