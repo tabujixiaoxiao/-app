@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PhotoTime.Core\PhotoTime.Core.csproj" />
+    <ProjectReference Include="..\..\src\PhotoTime.Application\PhotoTime.Application.csproj" />
   </ItemGroup>
 
 </Project>

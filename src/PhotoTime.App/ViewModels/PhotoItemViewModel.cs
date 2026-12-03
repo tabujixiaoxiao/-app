@@ -9,6 +9,21 @@ public sealed class PhotoItemViewModel : ViewModelBase
     private bool _isSelected;
     private ImageSource? _thumbnail;
     private readonly IPhotoSource _source;
+    private string _metadataPreview = "原始 EXIF / 相册时间：尚未读取";
+    public string MetadataPreview { get => _metadataPreview; private set => SetProperty(ref _metadataPreview, value); }
+    public void SetMetadata(PhotoTime.Core.Metadata.PhotoMetadata metadata)
+    {
+        static string Describe(PhotoTime.Core.Metadata.MetadataField field) => field.State == PhotoTime.Core.Metadata.ReadState.Available
+            ? field.Value ?? "" : (field.State == PhotoTime.Core.Metadata.ReadState.Missing ? "未设置" : "不可读取") + "：" + field.Detail;
+        MetadataPreview = "EXIF 原始拍摄时间：" + Describe(metadata.ExifOriginal) +
+            "\nEXIF 时区偏移：" + Describe(metadata.ExifOffset) +
+            "\nEXIF 亚秒：" + Describe(metadata.ExifSubsecond) +
+            "\n文件修改时间：" + Describe(metadata.FileModified) +
+            "\n相册拍摄时间：" + Describe(metadata.AlbumTaken) +
+            "\nEXIF 写入能力：" + metadata.ExifWrite.Reason +
+            "\n文件时间能力：" + metadata.FileTimeWrite.Reason +
+            "\n相册日期能力：" + metadata.AlbumWrite.Reason;
+    }
     public PhotoFile File { get; }
     public string Name => File.Name;
     public string RelativePath => File.RelativePath;

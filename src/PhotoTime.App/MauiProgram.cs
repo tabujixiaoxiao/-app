@@ -17,6 +17,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<PhotoTime.Core.DateRules.FilenameDateParser>();
         builder.Services.AddSingleton<PhotoTime.Application.Abstractions.IPhotoSource, PhotoTime.App.Platforms.Android.AndroidPhotoSource>();
         builder.Services.AddSingleton<LibraryViewModel>();
+        builder.Services.AddSingleton<PhotoTime.Application.Abstractions.IPhotoInspector, PhotoTime.App.Platforms.Android.AndroidPhotoInspector>();
         builder.Services.AddSingleton<LibraryPage>();
         builder.Services.AddSingleton<HomeViewModel>();
         builder.Services.AddSingleton<HistoryViewModel>();

@@ -20,6 +20,7 @@
     <MauiAsset Include="Resources/Raw/**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="9.0.14" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.0" />
+    <PackageReference Include="Xamarin.AndroidX.ExifInterface" Version="1.3.7.5" />
     <ProjectReference Include="../PhotoTime.Application/PhotoTime.Application.csproj" />
     <ProjectReference Include="../PhotoTime.Infrastructure/PhotoTime.Infrastructure.csproj" />
   </ItemGroup>

@@ -97,3 +97,16 @@ Visual Studio 可打开 PhotoTime.sln；需在 IDE 的 Android 设置中指向�
 这份阶段记录不表示完整项目已完成，也不表示设备权限或处理速度已通过测试。
 
 本次验证：33 个 Core 测试通过；最终 Android Debug 构建 0 警告、0 错误；apksigner 验证通过。已生成更新后的 artifacts/android/PhotoTime-debug.apk。当前四个标签页：首页、图片、操作记录、设置。第三阶段为实现完成、设备验收待做，完整修改能力尚未实现。
+
+## 阶段 4：原始字段预览（实现中）
+
+图片页可对所选资源读取原始时间和能力。AndroidX ExifInterface 读取 DateTimeOriginal、OffsetTimeOriginal、SubSecTimeOriginal，保留原始标签文本；JPEG 魔数不符时明确返回不可读取。文件修改时间重新查询，不沿用扫描缓存。
+MediaStore.getMediaUri 只使用系统资源映射，不按同名文件推测。相册 datetaken 采用毫秒转换，读取失败和无记录分别展示。
+写入能力模型独立于读取结果：Unsupported / NotAuthorized / RequiresVerification。提供方 SupportsWrite 标志加当前 URI 写授权仅说明可尝试，不能宣称已成功。当前 SAF 路径未实现文件创建/修改时间设置，明确显示不支持。所有操作仍为只读，没有以 rw 模式探测或执行写入。
+任务支持取消与单张失败继续；37 个测试覆盖日期、格式过滤、预览状态保留、单张失败继续、取消停止调度。原生 EXIF 读取、相册关联、权限和界面需设备验证。
+官方参考：
+- https://developer.android.com/reference/android/provider/MediaStore
+- https://developer.android.com/reference/androidx/exifinterface/media/ExifInterface
+- https://developer.android.com/reference/android/provider/DocumentsContract.Document
+
+本次最终验证：37 个自动化测试通过；Android Debug 构建 0 警告、0 错误；APK 签名验证通过。输出已更新（112015477 字节）。原始时间预览尚未进行设备交互测试。下一步：SQLite 历史、原始备份和恢复基础设施，然后接入单张写入及回读验证。

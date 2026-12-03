@@ -8,8 +8,9 @@
             <Label Text="{Binding FolderName}" FontSize="22" FontAttributes="Bold" />
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <Button Text="选择文件夹并扫描" Command="{Binding ScanCommand}" />
-                <Button Grid.Column="1" Text="取消扫描" Command="{Binding CancelCommand}" />
+                <Button Grid.Column="1" Text="取消任务" Command="{Binding CancelCommand}" />
             </Grid>
+            <Button Text="读取所选图片的原始时间与能力" Command="{Binding PreviewCommand}" />
             <ActivityIndicator IsRunning="{Binding Busy}" IsVisible="{Binding Busy}" />
             <Label Text="{Binding Status}" FontSize="13" />
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
@@ -33,6 +34,7 @@
                                 <Label Text="{Binding RelativePath}" FontSize="11" LineBreakMode="TailTruncation" />
                                 <Label Text="{Binding Original}" FontSize="12" />
                                 <Label Text="{Binding Target}" FontSize="12" />
+                                <Label Text="{Binding MetadataPreview}" FontSize="11" />
                             </VerticalStackLayout>
                         </Grid>
                     </Border>
@@ -40,7 +42,7 @@
             </CollectionView.ItemTemplate>
         </CollectionView>
         <VerticalStackLayout Grid.Row="2" Spacing="4">
-            <Label Text="只读预览：当前不修改图片。EXIF 与相册原始时间将在下一阶段读取；此处仅展示文件提供方返回的修改时间。文件名未提供时区。" FontSize="11" />
+            <Label Text="只读预览：当前不修改图片。EXIF 显示原始标签，未填写时区不推测。可写声明不是修改成功保证。文件名未提供时区。" FontSize="11" />
             <Label Text="扫描错误（最多显示 100 条）" FontSize="11" />
             <CollectionView ItemsSource="{Binding Errors}" HeightRequest="56" SelectionMode="None">
                 <CollectionView.ItemTemplate><DataTemplate x:DataType="x:String"><Label Text="{Binding .}" FontSize="11" /></DataTemplate></CollectionView.ItemTemplate>
