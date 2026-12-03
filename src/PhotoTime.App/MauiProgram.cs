@@ -15,6 +15,9 @@ public static class MauiProgram
             fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
         });
         builder.Services.AddSingleton<PhotoTime.Core.DateRules.FilenameDateParser>();
+        builder.Services.AddSingleton<PhotoTime.Application.Abstractions.IPhotoSource, PhotoTime.App.Platforms.Android.AndroidPhotoSource>();
+        builder.Services.AddSingleton<LibraryViewModel>();
+        builder.Services.AddSingleton<LibraryPage>();
         builder.Services.AddSingleton<HomeViewModel>();
         builder.Services.AddSingleton<HistoryViewModel>();
         builder.Services.AddSingleton<SettingsViewModel>();

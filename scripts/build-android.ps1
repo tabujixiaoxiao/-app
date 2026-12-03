@@ -21,7 +21,7 @@ if (-not $drive) { throw '没有可用临时盘符' }
 if ($LASTEXITCODE -ne 0) { throw '创建临时构建盘符失败' }
 Push-Location "$drive\"
 try {
-    dotnet build --no-incremental src/PhotoTime.App/PhotoTime.App.csproj -f net9.0-android -c Debug "-p:AndroidSdkDirectory=$AndroidSdkDirectory" "-p:JavaSdkDirectory=$JavaSdkDirectory" -p:AndroidUseSharedRuntime=false -p:EmbedAssembliesIntoApk=true
+    dotnet build src/PhotoTime.App/PhotoTime.App.csproj -f net9.0-android -c Debug "-p:AndroidSdkDirectory=$AndroidSdkDirectory" "-p:JavaSdkDirectory=$JavaSdkDirectory" -p:AndroidUseSharedRuntime=false -p:EmbedAssembliesIntoApk=true
     if ($LASTEXITCODE -ne 0) { throw 'Android 构建失败' }
     $apk = Join-Path $projectRoot 'src/PhotoTime.App/bin/Debug/net9.0-android/com.phototime.app-Signed.apk'
     if (-not (Test-Path -LiteralPath $apk)) { throw '未找到签名 APK' }

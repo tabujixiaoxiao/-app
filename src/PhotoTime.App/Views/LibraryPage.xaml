@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PhotoTime.App.ViewModels"
+             x:Class="PhotoTime.App.Views.LibraryPage" x:DataType="vm:LibraryViewModel" Title="图片">
+    <Grid RowDefinitions="Auto,*,Auto" Padding="16" RowSpacing="12">
+        <VerticalStackLayout Spacing="8">
+            <Label Text="{Binding FolderName}" FontSize="22" FontAttributes="Bold" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Button Text="选择文件夹并扫描" Command="{Binding ScanCommand}" />
+                <Button Grid.Column="1" Text="取消扫描" Command="{Binding CancelCommand}" />
+            </Grid>
+            <ActivityIndicator IsRunning="{Binding Busy}" IsVisible="{Binding Busy}" />
+            <Label Text="{Binding Status}" FontSize="13" />
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                <Label Text="{Binding Selection}" VerticalOptions="Center" />
+                <Button Grid.Column="1" Text="全选有效日期" Command="{Binding SelectAllCommand}" FontSize="12" />
+                <Button Grid.Column="2" Text="清空" Command="{Binding ClearSelectionCommand}" FontSize="12" />
+            </Grid>
+        </VerticalStackLayout>
+        <CollectionView Grid.Row="1" ItemsSource="{Binding Photos}" SelectionMode="None">
+            <CollectionView.EmptyView>
+                <Label Text="扫描后在这里预览图片和日期。" Margin="0,24" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:PhotoItemViewModel">
+                    <Border Margin="0,0,0,8" Padding="10" StrokeShape="RoundRectangle 12">
+                        <Grid ColumnDefinitions="Auto,64,*" ColumnSpacing="8">
+                            <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" VerticalOptions="Start" />
+                            <Image Grid.Column="1" Source="{Binding Thumbnail}" HeightRequest="64" WidthRequest="64" Aspect="AspectFill" VerticalOptions="Start" />
+                            <VerticalStackLayout Grid.Column="2" Spacing="4">
+                                <Label Text="{Binding Name}" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding RelativePath}" FontSize="11" LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding Original}" FontSize="12" />
+                                <Label Text="{Binding Target}" FontSize="12" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+        <VerticalStackLayout Grid.Row="2" Spacing="4">
+            <Label Text="只读预览：当前不修改图片。EXIF 与相册原始时间将在下一阶段读取；此处仅展示文件提供方返回的修改时间。文件名未提供时区。" FontSize="11" />
+            <Label Text="扫描错误（最多显示 100 条）" FontSize="11" />
+            <CollectionView ItemsSource="{Binding Errors}" HeightRequest="56" SelectionMode="None">
+                <CollectionView.ItemTemplate><DataTemplate x:DataType="x:String"><Label Text="{Binding .}" FontSize="11" /></DataTemplate></CollectionView.ItemTemplate>
+            </CollectionView>
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

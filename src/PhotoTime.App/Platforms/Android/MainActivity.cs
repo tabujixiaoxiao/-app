@@ -1,4 +1,5 @@
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 
@@ -7,4 +8,42 @@ namespace PhotoTime.App;
 [Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTop, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
 public class MainActivity : MauiAppCompatActivity
 {
+    private const int FolderRequest = 7312;
+    private TaskCompletionSource<Intent?>? _folderRequest;
+
+    public Task<Intent?> SelectFolderAsync()
+    {
+        if (_folderRequest is not null) throw new InvalidOperationException("文件夹选择器已打开。");
+        _folderRequest = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var task = _folderRequest.Task;
+        try
+        {
+            var intent = new Intent(Intent.ActionOpenDocumentTree);
+            intent.AddFlags(ActivityFlags.GrantReadUriPermission | ActivityFlags.GrantWriteUriPermission |
+                            ActivityFlags.GrantPersistableUriPermission | ActivityFlags.GrantPrefixUriPermission);
+            StartActivityForResult(intent, FolderRequest);
+        }
+        catch (Exception error)
+        {
+            _folderRequest.TrySetException(error);
+            _folderRequest = null;
+        }
+        return task;
+    }
+
+    protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+    {
+        base.OnActivityResult(requestCode, resultCode, data);
+        if (requestCode != FolderRequest) return;
+        var request = _folderRequest;
+        _folderRequest = null;
+        request?.TrySetResult(resultCode == Result.Ok ? data : null);
+    }
+
+    protected override void OnDestroy()
+    {
+        _folderRequest?.TrySetCanceled();
+        _folderRequest = null;
+        base.OnDestroy();
+    }
 }
