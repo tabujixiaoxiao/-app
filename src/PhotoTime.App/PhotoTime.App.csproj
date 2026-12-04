@@ -7,8 +7,8 @@
     <SingleProject>true</SingleProject>
     <ApplicationTitle>PhotoTime</ApplicationTitle>
     <ApplicationId>com.phototime.app</ApplicationId>
-    <ApplicationDisplayVersion>0.1.3</ApplicationDisplayVersion>
-    <ApplicationVersion>4</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1.5</ApplicationDisplayVersion>
+    <ApplicationVersion>6</ApplicationVersion>
     <SupportedOSPlatformVersion>29.0</SupportedOSPlatformVersion>
     <AndroidPackageFormats>apk</AndroidPackageFormats>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>

@@ -1,3 +1,5 @@
+using PhotoTime.Application.Performance;
+using PhotoTime.Core.Performance;
 using Android.Content;
 using Android.Graphics;
 using Android.Provider;
@@ -36,6 +38,7 @@ public sealed class AndroidPhotoSource : IPhotoSource
     public Task<ScanSummary> ScanAsync(PhotoFolder folder, IProgress<ScanUpdate> progress, CancellationToken cancellationToken) =>
         PhotoTime.Application.Threading.PhotoWorkQueue.Run(() =>
         {
+            using var timing=PerformanceContext.Measure(PerfStage.Scan);
             using var tree = Uri.Parse(folder.Id)!;
             var pending = new Stack<(string Id, string Path)>();
             var visited = new HashSet<string>(StringComparer.Ordinal);

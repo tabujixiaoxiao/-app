@@ -1,3 +1,5 @@
+using PhotoTime.Application.Performance;
+using PhotoTime.Core.Performance;
 using System.Security.Cryptography;
 using PhotoTime.Application.Abstractions;
 using PhotoTime.Core.History;
@@ -7,6 +9,8 @@ namespace PhotoTime.Application.Processing;
 public sealed class PhotoBackupService(IPhotoSource source, IPhotoInspector inspector,
     IBackupStore backups, IOperationRepository repository)
 {
+    public ValueTask<IAsyncDisposable?> BeginBatchAsync(CancellationToken cancellationToken) => backups.BeginBatchAsync(cancellationToken);
+
     public async Task<OperationRecord> BackupAsync(PhotoFile file, CancellationToken cancellationToken)
     {
         var operation = new OperationRecord(Guid.NewGuid().ToString("N"), file.Id, file.Name,
@@ -24,6 +28,7 @@ public sealed class PhotoBackupService(IPhotoSource source, IPhotoInspector insp
                 operation = operation with { Backup = artifact };
             }
             // Detect sources that changed during copying, even if their byte length stayed the same.
+            using (PerformanceContext.Measure(PerfStage.BackupSourceVerify))
             await using (var current = await source.OpenOriginalAsync(file.Id, cancellationToken))
             {
                 var hash = Convert.ToHexString(await SHA256.HashDataAsync(current, cancellationToken));
@@ -33,6 +38,7 @@ public sealed class PhotoBackupService(IPhotoSource source, IPhotoInspector insp
         }
         catch (Exception error)
         {
+            PerformanceContext.Exception(error);
             operation = operation with {
                 State = cancellationToken.IsCancellationRequested ? OperationState.Cancelled : OperationState.Failed,
                 Message = cancellationToken.IsCancellationRequested ? "备份已取消；原图未修改" : error.Message };

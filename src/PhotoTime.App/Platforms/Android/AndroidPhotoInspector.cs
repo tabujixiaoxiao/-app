@@ -1,3 +1,5 @@
+using PhotoTime.Application.Performance;
+using PhotoTime.Core.Performance;
 using System.Globalization;
 using Android.Content;
 using Android.Provider;
@@ -24,6 +26,8 @@ public sealed class AndroidPhotoInspector : IPhotoInspector
     public Task<PhotoMetadata> InspectFileTimeAsync(string id, CancellationToken cancellationToken) => ReadAsync(id, false, cancellationToken);
     private Task<PhotoMetadata> ReadAsync(string id, bool includeDetails, CancellationToken cancellationToken) => PhotoTime.Application.Threading.PhotoWorkQueue.Run(() =>
     {
+        using var timing=PerformanceContext.Measure(PerfStage.MetadataRead);
+        using var read=PerformanceContext.Current?.ReadExecution();
         using var uri = Uri.Parse(id)!;
         using var signal = new global::Android.OS.CancellationSignal();
         using var registration = cancellationToken.Register(signal.Cancel);
@@ -40,6 +44,7 @@ public sealed class AndroidPhotoInspector : IPhotoInspector
         if (includeDetails) try
         {
             cancellationToken.ThrowIfCancellationRequested();
+            using var timingExif=PerformanceContext.Measure(PerfStage.ExifRead);
             // Read-only: never open in rw merely to probe capabilities.
             using var descriptor = Resolver.OpenFileDescriptor(uri, "r") ?? throw new IOException("无法打开图片。");
             try {
@@ -55,6 +60,7 @@ public sealed class AndroidPhotoInspector : IPhotoInspector
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested)
         {
+            PerformanceContext.Exception(error);
             original = offset = subsecond = Unavailable(error);
         }
 
@@ -82,6 +88,7 @@ public sealed class AndroidPhotoInspector : IPhotoInspector
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested)
         {
+            PerformanceContext.Exception(error);
             modified = Unavailable(error);
             write = new(WriteCapability.NotAuthorized, "无法确认文件能力：" + error.Message);
         }
@@ -105,6 +112,7 @@ public sealed class AndroidPhotoInspector : IPhotoInspector
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested)
         {
+            PerformanceContext.Exception(error);
             album = Unavailable(error);
             albumWrite = new(WriteCapability.NotAuthorized, "相册记录不可访问；不推测或按文件名关联");
         }

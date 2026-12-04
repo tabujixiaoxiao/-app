@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+ xmlns:vm="clr-namespace:PhotoTime.App.ViewModels" x:Class="PhotoTime.App.Views.PerformanceReportPage" x:DataType="vm:DeveloperViewModel" Title="性能报告">
+ <ScrollView><VerticalStackLayout Padding="24" Spacing="16">
+  <Label Text="性能报告与对比" FontSize="25" FontAttributes="Bold"/>
+  <Button Text="导出 JSON 并分享" Command="{Binding JsonCommand}" IsVisible="{Binding CanExport}" IsEnabled="{Binding Idle}"/>
+  <Button Text="导出 CSV 并分享" Command="{Binding CsvCommand}" IsVisible="{Binding CanExport}" IsEnabled="{Binding Idle}"/>
+  <Label Text="{Binding Detail}" LineBreakMode="WordWrap"/>
+ </VerticalStackLayout></ScrollView>
+</ContentPage>

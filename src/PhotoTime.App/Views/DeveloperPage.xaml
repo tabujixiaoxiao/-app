@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+ xmlns:vm="clr-namespace:PhotoTime.App.ViewModels" x:Class="PhotoTime.App.Views.DeveloperPage" x:DataType="vm:DeveloperViewModel" Title="开发者工具">
+ <ScrollView><VerticalStackLayout Padding="24" Spacing="14">
+  <Label Text="性能基准与压力测试" FontSize="26" FontAttributes="Bold"/>
+  <Label Text="自动记录批处理；报告不含图片、文件名、路径或异常原文。"/>
+  <Switch IsToggled="{Binding Enabled}" IsEnabled="{Binding Idle}"/>
+  <Button Text="保存监控开关" Command="{Binding SaveCommand}" IsEnabled="{Binding Idle}"/>
+  <Label Text="压力测试" FontSize="21" FontAttributes="Bold"/>
+  <Label Text="开启为只读专项；关闭为完整修改及逐轮撤销。写入保持单张串行。"/>
+  <Switch IsToggled="{Binding ReadOnly}" IsEnabled="{Binding Idle}"/>
+  <Picker Title="测试数量" ItemsSource="{Binding Counts}" SelectedIndex="{Binding CountIndex}" IsEnabled="{Binding Idle}"/>
+  <Picker Title="只读任务并发" ItemsSource="{Binding Concurrencies}" SelectedIndex="{Binding ConcurrencyIndex}" IsEnabled="{Binding Idle}"/>
+  <Label Text="重复轮数（1～10）；测试集编号可沿用同一组副本的编号以便跨版本对比。"/>
+  <Entry Text="{Binding Rounds}" Keyboard="Numeric" IsEnabled="{Binding Idle}"/>
+  <Entry Text="{Binding Dataset}" IsEnabled="{Binding Idle}"/>
+  <HorizontalStackLayout><CheckBox IsChecked="{Binding CopiesConfirmed}" IsEnabled="{Binding Idle}"/><Label Text="我确认选择的目录仅含测试副本" VerticalOptions="Center"/></HorizontalStackLayout>
+  <Button Text="选择副本目录并预检查" Command="{Binding PrepareCommand}" IsEnabled="{Binding Idle}"/>
+  <Button Text="开始测试" Command="{Binding StartCommand}" IsEnabled="{Binding Idle}"/>
+  <Button Text="取消测试（先完成当前写入及恢复）" Command="{Binding CancelCommand}"/>
+  <Label Text="{Binding Status}"/>
+  <Button Text="刷新历史报告" Command="{Binding RefreshCommand}" IsEnabled="{Binding Idle}"/>
+  <Label Text="勾选两份记录可对比；点击查看报告。"/>
+  <VerticalStackLayout BindableLayout.ItemsSource="{Binding Reports}" IsEnabled="{Binding Idle}">
+   <BindableLayout.ItemTemplate><DataTemplate x:DataType="vm:PerformanceRow"><Border Padding="10" Margin="0,4" Stroke="#CBD5E1"><VerticalStackLayout><Label Text="{Binding Label}"/><HorizontalStackLayout><CheckBox IsChecked="{Binding Selected}"/><Button Text="查看" Command="{Binding OpenCommand}"/></HorizontalStackLayout></VerticalStackLayout></Border></DataTemplate></BindableLayout.ItemTemplate>
+  </VerticalStackLayout>
+  <Button Text="对比选中的两份报告" Command="{Binding CompareCommand}" IsEnabled="{Binding Idle}"/>
+
+ </VerticalStackLayout></ScrollView>
+</ContentPage>

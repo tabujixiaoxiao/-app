@@ -1,3 +1,5 @@
+using PhotoTime.Application.Performance;
+using PhotoTime.Core.Performance;
 using System.Security.Cryptography;
 using PhotoTime.Application.Abstractions;
 using PhotoTime.Core.History;
@@ -10,8 +12,11 @@ public sealed class PhotoModificationService(IPhotoSource source,
 {
     private readonly SemaphoreSlim _gate = new(1);
 
+    public ValueTask<IAsyncDisposable?> BeginBackupBatchAsync(CancellationToken ct) => backupService.BeginBatchAsync(ct);
+
     private async Task<string> SourceHashAsync(string id, CancellationToken ct)
     {
+        using var timing=PerformanceContext.Measure(PerfStage.SourceVerify);
         await using var stream = await source.OpenOriginalAsync(id, ct);
         return Convert.ToHexString(await SHA256.HashDataAsync(stream, ct));
     }
@@ -43,9 +48,12 @@ public sealed class PhotoModificationService(IPhotoSource source,
                 throw new UnauthorizedAccessException(metadata.ExifWrite.Reason);
             Directory.CreateDirectory(stagingDirectory);
             stage = Path.Combine(stagingDirectory, operation.Id + ".jpg");
+            {
+            using var timingStage=PerformanceContext.Measure(PerfStage.Staging);
             await using (var backup = await backups.OpenVerifiedAsync(operation.Backup!, ct))
             await using (var output = new FileStream(stage, FileMode.CreateNew, FileAccess.Write))
                 await backup.CopyToAsync(output, ct);
+            }
             await editor.EditOriginalTimeAsync(stage, target, ct);
             string writtenHash;
             await using (var input = File.OpenRead(stage))
@@ -78,6 +86,7 @@ public sealed class PhotoModificationService(IPhotoSource source,
         }
         catch (Exception error) when (operation is not null)
         {
+            PerformanceContext.Exception(error);
             if (writeAttempted)
             {
                 try
@@ -94,6 +103,7 @@ public sealed class PhotoModificationService(IPhotoSource source,
                 }
                 catch (Exception recovery)
                 {
+            PerformanceContext.Exception(recovery);
                     operation = operation with { State = OperationState.RecoveryRequired, Message = "自动恢复未完成，保留备份，需恢复处理：" + recovery.Message };
                 }
             }
@@ -155,6 +165,7 @@ public sealed class PhotoModificationService(IPhotoSource source,
         }
         catch (Exception error) when (operation is not null)
         {
+            PerformanceContext.Exception(error);
             if (attempted && temporary is not null)
             {
                 try
@@ -172,6 +183,7 @@ public sealed class PhotoModificationService(IPhotoSource source,
                 }
                 catch (Exception recovery)
                 {
+            PerformanceContext.Exception(recovery);
                     operation = operation with { State = OperationState.RecoveryRequired, Message = "撤销及自动恢复未完成，备份保留：" + recovery.Message };
                 }
             }

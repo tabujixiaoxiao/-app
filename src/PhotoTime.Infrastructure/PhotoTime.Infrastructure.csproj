@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup Condition="'$(PhotoTimeBackupBatching)' == 'false'">
+    <!-- Comparison builds keep the prior per-image inventory algorithm. Never used by production defaults. -->
+    <DefineConstants>$(DefineConstants);PHOTOTIME_BACKUP_PER_IMAGE</DefineConstants>
+  </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\PhotoTime.Application\PhotoTime.Application.csproj" />

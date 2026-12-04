@@ -13,6 +13,7 @@
             <Label Text="本地备份总配额（MiB，64～65536）" />
             <Entry Text="{Binding BackupLimit}" Keyboard="Numeric" />
             <Button Text="保存配置" Command="{Binding SaveCommand}" />
+            <Button Text="开发者工具 · 性能报告与压力测试" Command="{Binding DeveloperCommand}" />
             <Button Text="导出本地诊断日志" Command="{Binding ExportDiagnosticsCommand}" />
             <Label Text="{Binding Status}" />
         </VerticalStackLayout>

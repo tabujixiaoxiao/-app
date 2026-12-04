@@ -1,0 +1,183 @@
+{
+  "formatVersion": 1,
+  "rounds": 3,
+  "comparisons": [
+    {
+      "count": 100,
+      "kind": "Modify",
+      "baselineMedianSeconds": 44.056923499999996,
+      "optimizedMedianSeconds": 27.4712412,
+      "timeReductionPercent": 37.64602923306708,
+      "baselineSamplesSeconds": [
+        45.2723822,
+        44.056923499999996,
+        43.538393
+      ],
+      "optimizedSamplesSeconds": [
+        27.840757399999998,
+        27.4712412,
+        26.466768899999998
+      ],
+      "baselineThroughput": 2.2697908082483336,
+      "optimizedThroughput": 3.6401704339445717
+    },
+    {
+      "count": 100,
+      "kind": "Review",
+      "baselineMedianSeconds": 2.9349643000000003,
+      "optimizedMedianSeconds": 3.3786979,
+      "timeReductionPercent": -15.118875551569744,
+      "baselineSamplesSeconds": [
+        3.0348371000000003,
+        2.9349643000000003,
+        2.9310781
+      ],
+      "optimizedSamplesSeconds": [
+        3.3786979,
+        4.2721039,
+        2.9526709999999996
+      ],
+      "baselineThroughput": 34.07196469135928,
+      "optimizedThroughput": 29.59720074410914
+    },
+    {
+      "count": 100,
+      "kind": "Scan",
+      "baselineMedianSeconds": 0.1600683,
+      "optimizedMedianSeconds": 0.1589389,
+      "timeReductionPercent": 0.7055738081806373,
+      "baselineSamplesSeconds": [
+        0.1386782,
+        0.261306,
+        0.1600683
+      ],
+      "optimizedSamplesSeconds": [
+        0.1589389,
+        0.1888128,
+        0.1227529
+      ],
+      "baselineThroughput": 624.7333169653205,
+      "optimizedThroughput": 629.1725939968127
+    },
+    {
+      "count": 1000,
+      "kind": "Modify",
+      "baselineMedianSeconds": 470.8403657,
+      "optimizedMedianSeconds": 273.2151144,
+      "timeReductionPercent": 41.97287779398222,
+      "baselineSamplesSeconds": [
+        455.69948420000003,
+        472.8030367,
+        470.8403657
+      ],
+      "optimizedSamplesSeconds": [
+        268.1252363,
+        273.2151144,
+        330.4013064
+      ],
+      "baselineThroughput": 2.1238620833056583,
+      "optimizedThroughput": 3.660119617452613
+    },
+    {
+      "count": 1000,
+      "kind": "Review",
+      "baselineMedianSeconds": 28.319484199999998,
+      "optimizedMedianSeconds": 29.217500899999997,
+      "timeReductionPercent": -3.171020678406289,
+      "baselineSamplesSeconds": [
+        28.6210539,
+        28.319484199999998,
+        28.3017458
+      ],
+      "optimizedSamplesSeconds": [
+        29.217500899999997,
+        29.418640500000002,
+        29.118124899999998
+      ],
+      "baselineThroughput": 35.311377599172516,
+      "optimizedThroughput": 34.22606209280548
+    },
+    {
+      "count": 1000,
+      "kind": "Scan",
+      "baselineMedianSeconds": 1.2274222,
+      "optimizedMedianSeconds": 0.7291179,
+      "timeReductionPercent": 40.597628102212916,
+      "baselineSamplesSeconds": [
+        1.1106476,
+        1.2274222,
+        1.3084894999999999
+      ],
+      "optimizedSamplesSeconds": [
+        0.7199715,
+        0.7291179,
+        1.3905216
+      ],
+      "baselineThroughput": 814.7155884910669,
+      "optimizedThroughput": 1371.5202987061489
+    }
+  ],
+  "selectionApplied": true,
+  "includedRunIds": {
+    "baseline": [
+      "03d57c5d-e53f-4033-bcef-1df16f85b507",
+      "18461c24-a4a3-4ded-9925-4c3285867bb4",
+      "1e9d1bec-0c5c-4870-ae47-c7dd8a5e24bc",
+      "25bdcdfe-12d9-478b-bb7b-22083fa91510",
+      "47887194-5f86-49de-9fe5-414a2f38f2e1",
+      "478a041c-c6be-4c84-8d05-044eea8eda5c",
+      "536e57ef-be6c-41ab-8500-c897d6f012d5",
+      "5631a45c-d1f3-42f8-8410-bc5898903084",
+      "6d758070-342d-4674-babd-d0fd24111392",
+      "7fe8868b-0fea-47a8-ab30-f367ce2d3412",
+      "8e3f0561-db3c-4b0a-ab7d-547d6bdf8453",
+      "a324e5e2-2215-4510-853b-98807704dfb4",
+      "b20fb0bb-1d0c-443e-920b-65f8c52454c7",
+      "c8896a79-12de-450b-a7ab-c6a505677889",
+      "cfeeaba3-e904-4800-9eec-dd8f89022dda",
+      "d0d8ef0a-26cb-402f-80be-68b131e04a26",
+      "e71d7a3d-3ce7-4dcd-acb3-e022497b5073",
+      "f20ab51b-898b-49de-94c7-c147eb3580f8"
+    ],
+    "optimized": [
+      "091fe520-7e65-428d-a19a-e5bb0d61231e",
+      "16f631ac-a337-41b2-9b21-5c5f5b899bd1",
+      "1b692985-9d7a-4193-907f-f93ec5071dfb",
+      "219d5cc5-f7d7-47b3-b2dc-7f6096c6dc81",
+      "30db2db4-7ab2-4bb4-b420-7f74b2f30718",
+      "38cc0046-bfc5-4ce7-83b6-fff21a4acdc8",
+      "4727af4f-2b7f-4e89-a8a2-d4262fe92a54",
+      "54d0ab19-27c5-4a54-9f21-ec8339e736b6",
+      "78518596-8d05-4045-9da9-535c9102f26b",
+      "940af4c7-85af-41d2-a4e1-bc27d092bad1",
+      "afa7ccbe-1505-4313-9177-55bcd009e943",
+      "bfd2307f-1fee-4b33-ae88-c79190c19e51",
+      "c390748d-1427-4006-a0fb-66893ad87509",
+      "c6af4391-fc6a-4237-b8ea-8fa44bea5c19",
+      "e242d4bc-b94c-483b-bdcc-538e8bb27d91",
+      "1e19d7b0-c6ee-44d0-a8e3-baac257986a1",
+      "3221e2a1-29f5-4983-8b76-6def84832e1e",
+      "b1861262-a37b-44d9-b5b1-4e5ac708babb"
+    ]
+  },
+  "excluded": [
+    {
+      "runId": "3921f329-bf0f-4c48-87db-0fb2ba689e2f",
+      "workflowId": "7981cc95-4225-4fc4-a913-196af925ab11",
+      "reasonCode": "ForegroundChanged",
+      "observedForeground": "com.android.settings/.connecteddevice.usb.MtpConnectionActivity"
+    },
+    {
+      "runId": "61e6f84d-aa85-4331-9214-ec2be0bb53f2",
+      "workflowId": "7981cc95-4225-4fc4-a913-196af925ab11",
+      "reasonCode": "ForegroundChanged",
+      "observedForeground": "com.android.settings/.connecteddevice.usb.MtpConnectionActivity"
+    },
+    {
+      "runId": "94aa3d56-8010-439a-be3e-c0bf180e9f63",
+      "workflowId": "7981cc95-4225-4fc4-a913-196af925ab11",
+      "reasonCode": "ForegroundChanged",
+      "observedForeground": "com.android.settings/.connecteddevice.usb.MtpConnectionActivity"
+    }
+  ]
+}

@@ -11,6 +11,16 @@ public static class MauiProgram
         PhotoTime.App.Services.AppDiagnostics.Initialize();
         PhotoTime.Application.Threading.PhotoWorkQueue.Initialize();
         var builder = MauiApp.CreateBuilder();
+        builder.Services.AddSingleton<PhotoTime.Application.Performance.TestActivity>();
+        builder.Services.AddSingleton<PhotoTime.App.Services.AndroidPerformanceMetrics>();
+        builder.Services.AddSingleton<PhotoTime.Application.Performance.IDeviceMetricsProvider>(sp=>sp.GetRequiredService<PhotoTime.App.Services.AndroidPerformanceMetrics>());
+        builder.Services.AddSingleton<PhotoTime.Application.Performance.IStressStorageInfo>(sp=>sp.GetRequiredService<PhotoTime.App.Services.AndroidPerformanceMetrics>());
+        builder.Services.AddSingleton<PhotoTime.Application.Performance.IPerformanceRepository>(_=>new PhotoTime.Infrastructure.Performance.SqlitePerformanceRepository(Path.Combine(FileSystem.AppDataDirectory,"performance.db")));
+        builder.Services.AddSingleton<PhotoTime.Application.Performance.PerformanceMonitor>();
+        builder.Services.AddSingleton<PhotoTime.Application.Performance.IPerformanceMonitor>(sp=>sp.GetRequiredService<PhotoTime.Application.Performance.PerformanceMonitor>());
+        builder.Services.AddSingleton<PhotoTime.Application.Performance.StressTestRunner>();
+        builder.Services.AddTransient<DeveloperViewModel>();
+        builder.Services.AddTransient<DeveloperPage>();
         builder.UseMauiApp<App>().ConfigureFonts(fonts =>
         {
             fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");

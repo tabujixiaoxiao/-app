@@ -1,3 +1,5 @@
+using PhotoTime.Application.Performance;
+using PhotoTime.Core.Performance;
 using System.Runtime.InteropServices;
 using Android.Media;
 using Android.Provider;
@@ -19,6 +21,7 @@ public sealed class AndroidPhotoMutator : IPhotoMutator
 
     public Task ReplaceContentAsync(string id, Stream content, CancellationToken cancellationToken) => PhotoTime.Application.Threading.PhotoWorkQueue.Run(async () =>
     {
+        using var timing=PerformanceContext.Measure(PerfStage.SourceWrite);
         cancellationToken.ThrowIfCancellationRequested();
         using var uri = Uri.Parse(id)!;
         using var descriptor = Resolver.OpenFileDescriptor(uri, "rwt") ?? throw new IOException("无法打开资源写回。");
@@ -35,6 +38,7 @@ public sealed class AndroidPhotoMutator : IPhotoMutator
 
     public Task<FieldResult> SetModifiedAsync(string id, DateTimeOffset target, CancellationToken cancellationToken) => PhotoTime.Application.Threading.PhotoWorkQueue.Run(() =>
     {
+        using var timing=PerformanceContext.Measure(PerfStage.FileTime);
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
@@ -52,12 +56,14 @@ public sealed class AndroidPhotoMutator : IPhotoMutator
                 : new("文件修改时间", FieldStatus.Unverified, "设置返回后，回读值与目标不一致");
             } finally { descriptor.Close(); }
         }
-        catch (Java.Lang.SecurityException error) { return new FieldResult("文件修改时间", FieldStatus.NotAuthorized, error.Message ?? "系统拒绝授权"); }
-        catch (Exception error) { return new FieldResult("文件修改时间", FieldStatus.Failed, error.Message); }
+        catch (Java.Lang.SecurityException error) { PerformanceContext.Exception(error); return new FieldResult("文件修改时间", FieldStatus.NotAuthorized, error.Message ?? "系统拒绝授权"); }
+        catch (Exception error) {
+            PerformanceContext.Exception(error); return new FieldResult("文件修改时间", FieldStatus.Failed, error.Message); }
     }, cancellationToken);
 
     public async Task<FieldResult> RefreshAlbumAsync(string id, long? expectedTakenMs, long? expectedModifiedMs, CancellationToken cancellationToken)
     {
+        using var timing=PerformanceContext.Measure(PerfStage.AlbumSync);
         ScanListener? listener = null;
         try
         {
@@ -89,8 +95,9 @@ public sealed class AndroidPhotoMutator : IPhotoMutator
                 ? new("相册拍摄时间", FieldStatus.Verified, "系统重新扫描后拍摄时间与文件修改时间索引已回读一致；具体相册排序由相册决定")
                 : new("相册拍摄时间", FieldStatus.Unverified, $"系统已扫描，但索引未全部一致：拍摄时间={taken}，修改时间={modified}");
         }
-        catch (Java.Lang.SecurityException error) { return new("相册拍摄时间", FieldStatus.NotAuthorized, error.Message ?? "系统拒绝授权"); }
-        catch (Exception error) when (!cancellationToken.IsCancellationRequested) { return new("相册拍摄时间", FieldStatus.Unverified, error.Message); }
+        catch (Java.Lang.SecurityException error) { PerformanceContext.Exception(error); return new("相册拍摄时间", FieldStatus.NotAuthorized, error.Message ?? "系统拒绝授权"); }
+        catch (Exception error) when (!cancellationToken.IsCancellationRequested) {
+            PerformanceContext.Exception(error); return new("相册拍摄时间", FieldStatus.Unverified, error.Message); }
         finally
         {
             if (listener is { } pending)

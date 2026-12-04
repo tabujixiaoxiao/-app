@@ -1,3 +1,5 @@
+using PhotoTime.Application.Performance;
+using PhotoTime.Core.Performance;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
@@ -54,6 +56,7 @@ public sealed class SqliteOperationRepository(string databasePath, bool usePooli
 
     public async Task SaveAsync(OperationRecord operation, CancellationToken cancellationToken = default)
     {
+        using var timing=PerformanceContext.Measure(PerfStage.DatabaseWrite);
         await _gate.WaitAsync(cancellationToken);
         try
         {

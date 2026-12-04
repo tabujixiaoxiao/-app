@@ -14,8 +14,26 @@ public class MainActivity : MauiAppCompatActivity
 #if DEBUG
         if (Intent?.GetBooleanExtra("phototime_selftest", false) == true)
             _ = PhotoTime.App.Platforms.Android.AndroidSampleValidator.RunAsync();
+        if(Intent?.GetBooleanExtra("phototime_perf_selftest",false)==true)
+        {
+            Intent.RemoveExtra("phototime_perf_selftest");
+            // A restored Android activity must not replay a previous test request.
+            if(savedInstanceState is null)_=PhotoTime.App.Platforms.Android.PerformanceDeviceValidator.RunAsync();
+        }
 #endif
     }
+#if DEBUG
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        if(intent?.GetBooleanExtra("phototime_perf_cancel",false)==true)PhotoTime.App.Platforms.Android.PerformanceDeviceValidator.Cancel();
+        if(intent?.GetBooleanExtra("phototime_perf_selftest",false)==true)
+        {
+            intent.RemoveExtra("phototime_perf_selftest");
+            _=PhotoTime.App.Platforms.Android.PerformanceDeviceValidator.RunAsync();
+        }
+    }
+#endif
     private const int FolderRequest = 7312;
     private TaskCompletionSource<Intent?>? _folderRequest;
 

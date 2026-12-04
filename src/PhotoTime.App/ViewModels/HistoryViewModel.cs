@@ -1,3 +1,4 @@
+using PhotoTime.Application.Performance;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using PhotoTime.Application.Abstractions;
@@ -13,6 +14,7 @@ public sealed class HistoryItemViewModel : ViewModelBase
     private readonly IBackupStore _backups;
     private readonly PhotoModificationService _modifications;
     private readonly IUserConfirmation _confirmation;
+    private readonly TestActivity _activity;
     private bool _busy;
     private string _verification = "";
     public string Name => _record.SourceName;
@@ -25,9 +27,9 @@ public sealed class HistoryItemViewModel : ViewModelBase
     public ICommand VerifyCommand { get; }
     public ICommand UndoCommand { get; }
 
-    public HistoryItemViewModel(OperationRecord record, IBackupStore backups, PhotoModificationService modifications, IUserConfirmation confirmation)
+    public HistoryItemViewModel(OperationRecord record, IBackupStore backups, PhotoModificationService modifications, IUserConfirmation confirmation,TestActivity activity)
     {
-        _record = record; _backups = backups; _modifications = modifications; _confirmation = confirmation;
+        _record = record; _backups = backups; _modifications = modifications; _confirmation = confirmation;_activity=activity;
         VerifyCommand = new Command(async () => await VerifyAsync(), () => !_busy && _record.Backup is not null);
         UndoCommand = new Command(async () => await UndoAsync(), () => !_busy && _record.State is OperationState.Completed or OperationState.Partial);
     }
@@ -42,6 +44,7 @@ public sealed class HistoryItemViewModel : ViewModelBase
     private async Task VerifyAsync()
     {
         if (_busy || _record.Backup is not { } artifact) return;
+        using var lease=_activity.Enter();if(lease is null){Verification="压力测试进行中，请等待恢复完成。";return;}
         Busy(true);
         try
         {
@@ -55,6 +58,7 @@ public sealed class HistoryItemViewModel : ViewModelBase
     private async Task UndoAsync()
     {
         if (_busy) return;
+        using var lease=_activity.Enter();if(lease is null){Verification="压力测试进行中，请等待恢复完成。";return;}
         Busy(true);
         try
         {
@@ -84,7 +88,7 @@ public sealed class HistoryItemViewModel : ViewModelBase
 }
 
 public sealed class HistoryViewModel(IOperationRepository repository, IBackupStore backups,
-    PhotoModificationService modifications, IUserConfirmation confirmation) : ViewModelBase
+    PhotoModificationService modifications, IUserConfirmation confirmation,TestActivity activity) : ViewModelBase
 {
     private bool _busy;
     private string _status = "尚未加载记录";
@@ -99,7 +103,7 @@ public sealed class HistoryViewModel(IOperationRepository repository, IBackupSto
         {
             var records = await repository.ListAsync();
             Items.Clear();
-            foreach (var record in records) Items.Add(new(record, backups, modifications, confirmation));
+            foreach (var record in records) Items.Add(new(record, backups, modifications, confirmation,activity));
             Status = $"最近 {records.Count} 条记录。字段分别验证；备份完成不代表已修改。";
         }
         catch (Exception error) { Status = "读取历史失败：" + error.Message; }

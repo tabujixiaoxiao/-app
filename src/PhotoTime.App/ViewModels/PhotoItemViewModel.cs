@@ -1,3 +1,5 @@
+using PhotoTime.Application.Performance;
+using PhotoTime.Core.Performance;
 using System.Globalization;
 using PhotoTime.Application.Abstractions;
 using PhotoTime.Core.DateRules;
@@ -49,7 +51,8 @@ public sealed class PhotoItemViewModel : ViewModelBase
     {
         File = file;
         _source = source;
-        var result = parser.Parse(file.Name);
+        DateRecognition result;
+        using(PerformanceContext.Measure(PerfStage.DateParse)) result = parser.Parse(file.Name);
         CanSelect = result.Status == RecognitionStatus.Success;
         TargetValue = CanSelect ? result.Candidates[0].Value : null;
         Target = result.Status switch

@@ -1,3 +1,5 @@
+using PhotoTime.Application.Performance;
+using PhotoTime.Core.Performance;
 using PhotoTime.Application.Abstractions;
 using PhotoTime.Core.DateRules;
 using PhotoTime.Core.Metadata;
@@ -24,6 +26,8 @@ public sealed class PhotoReviewService(IPhotoInspector inspector)
             if (index >= candidates.Count) return;
             var token = ct;
             var candidate=candidates[index];
+            using var item=PerformanceContext.ForItem(index+1);
+            var started=System.Diagnostics.Stopwatch.GetTimestamp();
             try
             {
                 var cheap=await inspector.InspectFileTimeAsync(candidate.File.Id,token);
@@ -37,8 +41,14 @@ public sealed class PhotoReviewService(IPhotoInspector inspector)
                 results[index]=new(candidate.File.Id,difference,details,
                     difference==TimeDifference.Unknown ? "文件修改时间不可用或目标时区存在歧义" : null);
             }
-            catch(Exception) when(token.IsCancellationRequested) { throw new OperationCanceledException(token); }
-            catch(Exception error) { results[index]=new(candidate.File.Id,TimeDifference.Unknown,null,error.Message); }
+            catch(Exception) when(token.IsCancellationRequested)
+            {
+                PerformanceContext.Current?.Item(index+1,System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds,ItemOutcome.Cancelled);
+                throw new OperationCanceledException(token);
+            }
+            catch(Exception error) { PerformanceContext.Exception(error);results[index]=new(candidate.File.Id,TimeDifference.Unknown,null,error.Message); }
+            PerformanceContext.Current?.Item(index+1,System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds,
+                results[index].Difference==TimeDifference.Unknown||results[index].Metadata?.ExifOriginal.State==ReadState.Unavailable?ItemOutcome.Failed:ItemOutcome.Success);
             var done=Interlocked.Increment(ref completed);
             if(done%10==0||done==candidates.Count)progress?.Report(done);
           }
